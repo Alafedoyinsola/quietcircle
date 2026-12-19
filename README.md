@@ -11,6 +11,9 @@ On a normal blockchain the trust problem goes away, but everyone could see who p
 short and who received how much. QuietCircle keeps that private with fully homomorphic encryption
 (FHE): the contract checks and moves encrypted amounts without ever seeing them.
 
+**Live app: <https://alafedoyinsola.github.io/quietcircle/>** (BNB Smart Chain testnet; needs a
+browser wallet such as MetaMask and a little test BNB for gas).
+
 Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon),
 Zama track: Confidential Onchain Finance.
 
@@ -89,7 +92,8 @@ funds.
 
 [`web/`](web) is a React + Vite app using wagmi and the Zama SDK (`@zama-fhe/react-sdk` 3.9).
 It encrypts the contribution in the browser before it is sent, and decrypts values only when the
-user clicks Decrypt (the first time, the wallet signs a decryption permit). It talks to Zama's
+user clicks Decrypt (the first time, the wallet signs one decryption permit scoped to the
+QuietCircle and dUSD contracts only). It talks to Zama's
 public testnet relayer directly: no server and no API key.
 
 Screens: connect wallet, faucet and confidential balance, allow QuietCircle as token operator,
@@ -104,6 +108,11 @@ cp .env.example .env   # then paste the two deployed addresses
 npm run dev
 ```
 
+The live site is deployed to GitHub Pages by
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) on every push to `main` that changes
+`web/`. GitHub Pages cannot send the COOP/COEP headers, so there the Zama SDK runs its encryption
+single-threaded (a little slower); `npm run dev` and `npm run preview` send the headers.
+
 After changing the contracts, run `node scripts/export-abi.cjs` from the root to refresh the
 ABIs the app uses.
 
@@ -117,8 +126,13 @@ ABIs the app uses.
 ## Status
 
 - [x] Contracts and tests (local FHE mock)
-- [x] Web app (builds and loads; wallet flows untested until the testnet deployment)
-- [x] Deployment on BSC testnet (see below)
+- [x] Deployment on BSC testnet
+- [x] Web app, tested end to end on BSC testnet with two wallets: faucet, operator approval,
+      create, join, start, encrypted contributions, round 1 payout (the pot arrived in the
+      recipient's balance), and a Credit Passport proof shared and decrypted as "yes"
+- [x] Live on GitHub Pages
+- [ ] Not yet tested on testnet: a full final round, a short or late payment, organizer approval
+      with a Passport check
 - [ ] Demo video and X thread
 
 ## License
