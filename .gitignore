@@ -23,3 +23,8 @@ tmp
 coverage.json
 pnpm-lock.yaml
 yarn.lock
+
+# demo video
+demo/quietcircle-demo.mp4
+demo/video/out
+*.mp4

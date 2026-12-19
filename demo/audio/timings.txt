@@ -1,0 +1,9 @@
+01-hook                      starts 0:00.0   length  14.3s
+02-the-problem               starts 0:15.2   length  23.4s
+03-the-idea                  starts 0:39.5   length  12.4s
+04-wallet-and-creating-a-circle starts 0:52.8   length  25.3s
+05-paying-in-and-paying-out  starts 1:19.0   length  28.2s
+06-the-credit-passport       starts 1:48.1   length  24.7s
+07-what-stays-private-what-stays-pu starts 2:13.7   length  14.5s
+08-built-with-and-close      starts 2:29.1   length  15.6s
+TOTAL                        164.8s
