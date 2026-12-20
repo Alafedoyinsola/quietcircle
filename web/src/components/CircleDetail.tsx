@@ -81,6 +81,23 @@ export function CircleDetail({
       args: [id, round, m] as const,
     })),
   });
+  // For each closed round, whether anyone paid in. Who pressed Contribute is public; a round nobody
+  // paid into can only have had an empty pot. (A short payment stays indistinguishable from a full one.)
+  const closedRounds = info.data?.[7] ? members.length : round;
+  const paidInClosedRound = useReadContracts({
+    contracts: Array.from({ length: closedRounds }, (_, r) =>
+      members.map((m) => ({
+        address: circle,
+        abi: quietCircleAbi,
+        functionName: 'hasContributed' as const,
+        args: [id, r, m] as const,
+      })),
+    ).flat(),
+  });
+  const nobodyPaidIn = (r: number) => {
+    const results = paidInClosedRound.data?.slice(r * members.length, (r + 1) * members.length);
+    return results !== undefined && results.length === members.length && results.every((x) => x.result === false);
+  };
 
   if (!info.data) {
     return (
@@ -161,7 +178,13 @@ export function CircleDetail({
                 {same(m, organizer) && <span className="pill">organizer</span>}
               </span>
               <span className="muted small">
-                {i < round || finished ? 'received pot' : running && i === round ? 'receives this round' : ''}
+                {i < round || finished
+                  ? nobodyPaidIn(i)
+                    ? 'no one paid · empty pot'
+                    : 'received pot'
+                  : running && i === round
+                    ? 'receives this round'
+                    : ''}
                 {running && (paidThisRound.data?.[i]?.result ? ' · ✓ contributed' : ' · not yet')}
               </span>
             </li>
