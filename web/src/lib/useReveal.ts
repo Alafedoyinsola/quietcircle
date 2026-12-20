@@ -1,6 +1,7 @@
 import { useZamaSDK } from '@zama-fhe/react-sdk';
 import { useState } from 'react';
 import type { Address, Hex } from 'viem';
+import { useAccount } from 'wagmi';
 
 import { DEMOUSD, QUIETCIRCLE } from './config';
 import { errorMessage } from './format';
@@ -23,10 +24,15 @@ export type Reveal<T> =
  * Decrypts one encrypted handle for the connected user, only when they click.
  * The first decryption asks the wallet to sign one permit scoped to QuietCircle and dUSD only;
  * later ones reuse it.
+ * A revealed value belongs to the wallet that decrypted it: switching accounts hides it again.
  */
 export function useReveal<T extends bigint | boolean>() {
   const sdk = useZamaSDK();
-  const [reveal, setReveal] = useState<Reveal<T>>({ status: 'hidden' });
+  const { address } = useAccount();
+  const [state, setState] = useState<{ owner?: Address; reveal: Reveal<T> }>({ reveal: { status: 'hidden' } });
+  const reveal: Reveal<T> = state.owner === address ? state.reveal : { status: 'hidden' };
+  const owner = address;
+  const setReveal = (next: Reveal<T>) => setState({ owner, reveal: next });
 
   async function decrypt(handle: Hex | undefined, contractAddress: Address) {
     if (!handle || ZERO_HANDLE.test(handle)) {

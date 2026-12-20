@@ -131,9 +131,17 @@ ABIs the app uses.
       create, join, start, encrypted contributions, round 1 payout (the pot arrived in the
       recipient's balance), and a Credit Passport proof shared and decrypted as "yes"
 - [x] Live on GitHub Pages
-- [ ] Not yet tested on testnet: a full final round, a short or late payment, organizer approval
-      with a Passport check
-- [ ] Demo video and X thread
+- [x] Organizer approval with a Passport check on testnet: the applicant asked to join, the
+      organizer decrypted one encrypted "yes" (missed ≤ 0 rounds) and approved; before joining,
+      the applicant could not see the contribution amount
+- [x] Short payment on testnet: a member with 600 dUSD contributed to a 10,000 dUSD circle. The
+      transaction went through and showed "contributed" to everyone; only the payer decrypted
+      "short", and their balance stayed 600 dUSD (an encrypted zero moved)
+- [x] Late payment and final round on testnet: after the deadline the contract rejects
+      `contribute` with `RoundOver`; anyone could close the final round, the circle finished,
+      and an empty pot moved nothing
+- [x] [Demo video](https://youtu.be/cvOEBKKe3sM) and
+      [X thread](https://x.com/DeeExchang17812/status/2134633776701423860)
 
 ## License
 
