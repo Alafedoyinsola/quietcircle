@@ -35,9 +35,11 @@ forever. QuietCircle keeps the rules public and the numbers private, using Zama 
   the encrypted amount. If a balance is short, an encrypted zero moves instead and nobody else can
   tell.
 - Once everyone has paid, or the deadline passes, anyone can pay out. The encrypted pot goes to the
-  next member in line, who alone can decrypt it.
+  next member in line, who alone can decrypt it. The organizer is paid last, and anyone who skipped or
+  short-paid a round gets no pot: those payments go back to the people who paid, and nobody can tell
+  a short payment caused it.
 - Credit Passport: each member's on-time record stays encrypted. A member can prove one fact, such as
-  "I missed at most 0 rounds", to any wallet they choose, who decrypts a single yes or no. Organizers
+  "I missed at most 0 rounds" (a brand-new wallet can't pass), to any wallet they choose, who decrypts a single yes or no. Organizers
   can require a passport check before approving someone, and see only one encrypted yes/no per
   applicant.
 

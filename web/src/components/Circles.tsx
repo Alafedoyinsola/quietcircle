@@ -151,7 +151,10 @@ export function CreateCircle({
         <button type="submit" disabled={tx.busy}>
           Create circle
         </button>
-        <p className="muted small">You join as member #1 and receive the first pot.</p>
+        <p className="muted small">
+          As organizer you receive the last pot. Anyone who skips or short-pays a round before their turn gets no pot:
+          that round&rsquo;s payments go back to the people who paid.
+        </p>
       </form>
       <TxStatus state={tx.state} />
     </Card>

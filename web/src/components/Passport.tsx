@@ -19,7 +19,8 @@ export function Passport({ circle, account }: { circle: Address; account: Addres
         <p className="muted small">
           Every full, on-time payment adds one to an encrypted counter that only you can read. You can prove a single
           fact about it, such as &ldquo;missed at most 1 round&rdquo;, to anyone you choose, without showing the count or
-          any amounts.
+          any amounts. A proof only says yes once you have paid at least one round in full, so a brand-new wallet
+          cannot pass.
         </p>
         <div className="secrets">
           <div className="secret">

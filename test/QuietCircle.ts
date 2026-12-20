@@ -82,7 +82,12 @@ void describe('QuietCircle', async function () {
 
     await d.circle.write.start([id], { account: alice.account });
 
-    const order = [alice, bob, carol];
+    // payout order: members in join order, the organizer (alice) last
+    const order = [bob, carol, alice];
+    assert.deepEqual(
+      (await d.circle.read.getCircle([id]))[8].map((a) => a.toLowerCase()),
+      order.map((w) => w.account.address.toLowerCase()),
+    );
     for (let round = 0; round < 3; round++) {
       for (const w of order) await d.circle.write.contribute([id], { account: w.account });
       await d.circle.write.closeRound([id], { account: erin.account }); // anyone can close
@@ -113,13 +118,13 @@ void describe('QuietCircle', async function () {
 
     await d.circle.write.contribute([id], { account: alice.account });
     await d.circle.write.contribute([id], { account: bob.account }); // does not revert
-    await d.circle.write.closeRound([id]);
+    await d.circle.write.closeRound([id]); // bob is first in the payout order, but paid short
 
     assert.equal(await paidInFull(d, id, bob), false);
     assert.equal(await paidInFull(d, id, alice), true);
     assert.equal(await onTime(d, bob), 0);
-    assert.equal(await balanceOf(d, bob), 50n * USD); // nothing was taken
-    assert.equal(await balanceOf(d, alice), 1_000n * USD); // pot was only her own 100
+    assert.equal(await balanceOf(d, bob), 50n * USD); // nothing taken, and no pot for a short payer
+    assert.equal(await balanceOf(d, alice), 1_000n * USD); // alice's 100 came back to her
 
     // alice cannot decrypt bob's payment status
     await assert.rejects(
@@ -216,7 +221,7 @@ void describe('QuietCircle', async function () {
       contractAddress: d.circle.address,
       userAddress: erin.account.address,
     });
-    assert.equal(lenient, true); // missed 3, allowed 3
+    assert.equal(lenient, false); // within 3 misses, but never paid a round in full
     assert.equal(await d.circle.read.passportLimit([dave.account.address, erin.account.address]), 3);
   });
 

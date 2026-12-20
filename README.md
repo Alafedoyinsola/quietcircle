@@ -20,16 +20,22 @@ Zama track: Confidential Onchain Finance.
 ## How it works
 
 1. **Create.** An organizer creates a circle with an _encrypted_ per-round contribution and a
-   round length. They are member #1 and receive the first pot.
+   round length. They are paid last: when the circle starts, the organizer moves to the end of
+   the payout order.
 2. **Join.** Members join directly, or, if the circle checks the Credit Passport, ask to join.
 3. **Contribute.** Each round, every member calls `contribute`. The contract pulls the encrypted
    contribution from their confidential token balance (ERC-7984). If a balance is short, the token
    moves an encrypted zero instead of reverting, so nobody else learns the payment was short.
 4. **Pay out.** When everyone has paid or the round deadline passes, anyone can call `closeRound`.
-   The encrypted pot goes to that round's recipient. Rounds rotate in join order.
+   The encrypted pot goes to that round's recipient, but only if they paid every round so far in
+   full. If they skipped or short-paid a round, everyone who paid this round gets their own
+   payment back. Whether a payment was short is checked under encryption (`FHE.select`) and the
+   same transfers happen either way, so nobody learns why. Each round gets its full length from
+   the moment the previous one closed.
 5. **Credit Passport.** Every full, on-time payment adds 1 to the member's _encrypted_ on-time
-   count. When applying to a new circle, the organizer can decrypt exactly one bit: "missed at
-   most N of their past rounds". Members can also share that bit with anyone, e.g. a lender,
+   count (0-amount payments don't count). When applying to a new circle, the organizer can decrypt
+   exactly one bit: "paid at least one round in full and missed at most N of their past rounds",
+   so a brand-new wallet answers no. Members can also share that bit with anyone, e.g. a lender,
    with `sharePassport`.
 
 ## Privacy model
@@ -120,8 +126,29 @@ ABIs the app uses.
 
 | Contract       | Address                                                                                                                        |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| QuietCircle    | [`0x0FC421Ee1a3A598983832996B12C0042ea99D77A`](https://testnet.bscscan.com/address/0x0FC421Ee1a3A598983832996B12C0042ea99D77A) |
+| QuietCircle    | [`0xb146F808ADbc4E985D187DD312CD744C255621ED`](https://testnet.bscscan.com/address/0xb146F808ADbc4E985D187DD312CD744C255621ED) |
 | DemoUSD (dUSD) | [`0xBC24fb9f338001d3D53Cd64192c95185349d06e7`](https://testnet.bscscan.com/address/0xBC24fb9f338001d3D53Cd64192c95185349d06e7) |
+
+The first QuietCircle deployment,
+[`0x0FC421Ee1a3A598983832996B12C0042ea99D77A`](https://testnet.bscscan.com/address/0x0FC421Ee1a3A598983832996B12C0042ea99D77A),
+predates the security review below and is kept only for its testnet history.
+
+## Security review (December 2026)
+
+A review of the contracts found four problems; each is fixed and has a regression test in
+[`test/ReviewFixes.ts`](test/ReviewFixes.ts) that fails on the old contract.
+
+| Problem                                                                                                                               | Fix                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The organizer was paid first and could stop paying after taking the pot; any member could skip rounds and still collect at their turn | Organizer paid last; a recipient who skipped or short-paid a round forfeits the pot to the payers |
+| Deadlines counted from the circle's start, so a late payout left the next round no time                                               | Each round's deadline counts from when the previous round closed                                  |
+| A brand-new wallet passed a "missed at most 0 rounds" Passport check                                                                  | A proof only says yes after at least one round paid in full                                       |
+| A perfect record could be built for free with a 0 dUSD circle between two own wallets                                                 | Only full, non-zero payments count                                                                |
+
+Still open by design: someone can build a record with tiny real payments between their own
+wallets (there is no identity check), and a shared Passport proof is a snapshot with no date.
+Closing a round in a full 12-member circle costs about 8.1M gas, because every payer gets an
+encrypted (possibly zero) refund transfer.
 
 ## Status
 
@@ -140,6 +167,9 @@ ABIs the app uses.
 - [x] Late payment and final round on testnet: after the deadline the contract rejects
       `contribute` with `RoundOver`; anyone could close the final round, the circle finished,
       and an empty pot moved nothing
+- [x] Security review fixes redeployed to BSC testnet (10 contract tests passing)
+- [ ] The testnet results above were recorded on the first deployment; the fixed contract has
+      passed the local FHE-mock tests and is not yet re-tested on testnet with two wallets
 - [x] [Demo video](https://youtu.be/cvOEBKKe3sM) and
       [X thread](https://x.com/DeeExchang17812/status/2134633776701423860)
 

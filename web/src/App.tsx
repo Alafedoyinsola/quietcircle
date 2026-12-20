@@ -120,7 +120,8 @@ function Intro({ error }: { error?: string }) {
       <h2>The savings circle your community already trusts, without the trust problem.</h2>
       <p>
         Ajo, esusu, tanda, chit fund, hui: each round everyone pays in, one person takes the pot. QuietCircle runs the
-        circle on BNB Chain so nobody can run off with the money, and keeps it private with fully homomorphic
+        circle on BNB Chain: the organizer is paid last, and anyone who skips or short-pays before their turn gets no
+        pot, so the payments go back to the members who paid. It keeps everything private with fully homomorphic
         encryption: amounts, short payments and payouts stay encrypted.
       </p>
       <ul className="how">

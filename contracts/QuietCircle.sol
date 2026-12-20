@@ -11,12 +11,15 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 /// encrypted, portable credit record ("Credit Passport").
 ///
 /// Every round each member pays the same encrypted contribution in a confidential ERC-7984
-/// token, and one member receives the whole pot. Rounds rotate in join order.
+/// token, and one member receives the whole pot. Rounds rotate in join order, and the organizer
+/// is paid last: whoever sets up a circle cannot take the first pot and walk away.
 ///
 /// What stays encrypted (FHE):
 ///  - the contribution amount (readable by circle members only)
 ///  - the pot and each payout (readable by the recipient only, through their token balance)
 ///  - whether a member's payment was full or short (readable by that member only)
+///  - whether a recipient forfeited their pot by paying short (each payer just sees their own
+///    payment come back)
 ///  - each member's running on-time count (readable by that member, and by anyone they share
 ///    a one-bit Passport proof with)
 ///
@@ -36,12 +39,13 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
         uint32 roundDuration; // seconds
         uint32 maxMisses; // Passport requirement for joining, NO_PASSPORT_CHECK to disable
         uint64 startTime; // 0 until started
+        uint64 roundStart; // when the current round opened (start, then each closeRound)
         uint8 currentRound;
         uint8 contributedThisRound;
         bool finished;
         euint64 contribution; // encrypted, members only
         euint64 pot; // encrypted, nobody but the contract until paid out
-        address[] members; // payout order
+        address[] members; // join order until start, payout order after (organizer moved last)
     }
 
     IERC7984 public immutable token;
@@ -55,6 +59,10 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
 
     /// @dev Encrypted flag: did this member's latest payment in this circle cover the full amount?
     mapping(uint256 => mapping(address => ebool)) private _lastPaidInFull;
+    /// @dev Encrypted: has this member paid every round of this circle in full so far?
+    mapping(uint256 => mapping(address => ebool)) private _paidInFullSoFar;
+    /// @dev Encrypted amount this member moved in their latest payment (refunded if the pot is forfeited).
+    mapping(uint256 => mapping(address => euint64)) private _lastMoved;
     /// @dev Encrypted one-bit join check, readable by the organizer.
     mapping(uint256 => mapping(address => ebool)) private _joinCheck;
 
@@ -100,7 +108,8 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
     // Circle lifecycle
     // ------------------------------------------------------------------
 
-    /// @notice Create a circle. The organizer joins as the first member (first payout).
+    /// @notice Create a circle. The organizer joins first and is moved to the end of the payout
+    /// order when the circle starts, so they receive the last pot.
     /// @param encContribution encrypted per-round contribution, in token units
     function createCircle(
         string calldata name,
@@ -130,7 +139,8 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
     }
 
     /// @notice Ask to join a circle that checks the Credit Passport. The organizer receives one
-    /// encrypted bit: "has missed at most maxMisses of their past rounds". Nothing else.
+    /// encrypted bit: "has paid at least one round in full and missed at most maxMisses of their
+    /// past rounds". Nothing else. A wallet with no history answers no.
     function requestToJoin(uint256 circleId) external {
         Circle storage c = _openCircle(circleId);
         if (c.maxMisses == NO_PASSPORT_CHECK) revert NoPassportNeeded();
@@ -161,6 +171,14 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
         if (msg.sender != c.organizer) revert NotOrganizer();
         if (c.members.length < MIN_MEMBERS) revert NotEnoughMembers();
         c.startTime = uint64(block.timestamp);
+        c.roundStart = c.startTime;
+        // payout order: everyone else in join order, then the organizer
+        address[] storage m = c.members;
+        address organizer = m[0];
+        for (uint256 i = 1; i < m.length; i++) {
+            m[i - 1] = m[i];
+        }
+        m[m.length - 1] = organizer;
         emit CircleStarted(circleId, c.startTime);
     }
 
@@ -186,8 +204,18 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
         FHE.allowThis(inFull);
         FHE.allow(inFull, msg.sender);
 
+        ebool soFar = _paidInFullSoFar[circleId][msg.sender];
+        soFar = FHE.isInitialized(soFar) ? FHE.and(soFar, inFull) : inFull;
+        _paidInFullSoFar[circleId][msg.sender] = soFar;
+        FHE.allowThis(soFar);
+
+        _lastMoved[circleId][msg.sender] = moved;
+        FHE.allowThis(moved);
+
+        // Only a full, non-zero payment counts for the Passport: a 0-amount circle builds no record.
+        ebool counts = FHE.and(inFull, FHE.gt(moved, uint64(0)));
         euint32 onTime = _onTimeCount[msg.sender];
-        onTime = FHE.select(inFull, FHE.add(onTime, 1), onTime);
+        onTime = FHE.select(counts, FHE.add(onTime, 1), onTime);
         _onTimeCount[msg.sender] = onTime;
         FHE.allowThis(onTime);
         FHE.allow(onTime, msg.sender);
@@ -200,6 +228,9 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
 
     /// @notice Pay the pot to this round's recipient and move to the next round. Anyone can call
     /// it once the round deadline passes, or as soon as every member has contributed.
+    /// The recipient gets the pot only if they paid every round so far in full. Otherwise everyone
+    /// who paid this round gets their own payment back. A skipped round is public; a short payment
+    /// is checked under encryption, and the same transfers happen either way.
     function closeRound(uint256 circleId) external nonReentrant {
         Circle storage c = _runningCircle(circleId);
         uint8 round = c.currentRound;
@@ -218,25 +249,55 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
             roundsDue[c.members[i]] += 1;
         }
         c.currentRound = round + 1;
+        c.roundStart = uint64(block.timestamp); // the next round gets its full length, however late this close
         if (c.currentRound == c.members.length) {
             c.finished = true;
         }
         emit RoundClosed(circleId, round, recipient);
         if (c.finished) emit CircleFinished(circleId);
 
-        // interaction
-        if (hasPayout) {
-            FHE.allowTransient(payout, address(token));
-            token.confidentialTransfer(recipient, payout);
+        // interactions
+        if (hasPayout) _payOut(circleId, c.members, round, recipient, payout);
+    }
+
+    function _payOut(uint256 circleId, address[] storage m, uint8 round, address recipient, euint64 payout)
+        private
+    {
+        if (!_paidEveryRound(circleId, recipient, round)) {
+            for (uint256 i = 0; i < m.length; i++) {
+                if (hasContributed[circleId][round][m[i]]) _send(m[i], _lastMoved[circleId][m[i]]);
+            }
+            return;
         }
+        ebool ok = _paidInFullSoFar[circleId][recipient];
+        euint64 zero = FHE.asEuint64(0);
+        _send(recipient, FHE.select(ok, payout, zero));
+        for (uint256 i = 0; i < m.length; i++) {
+            if (hasContributed[circleId][round][m[i]]) {
+                _send(m[i], FHE.select(ok, zero, _lastMoved[circleId][m[i]]));
+            }
+        }
+    }
+
+    function _send(address to, euint64 amount) private {
+        FHE.allowTransient(amount, address(token));
+        token.confidentialTransfer(to, amount);
+    }
+
+    function _paidEveryRound(uint256 circleId, address member, uint8 upTo) private view returns (bool) {
+        for (uint8 r = 0; r <= upTo; r++) {
+            if (!hasContributed[circleId][r][member]) return false;
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------
     // Credit Passport
     // ------------------------------------------------------------------
 
-    /// @notice Share one encrypted bit with `viewer`: "I have missed at most `maxMisses` of my
-    /// past rounds". The viewer can decrypt only that bit, never the count or any amount.
+    /// @notice Share one encrypted bit with `viewer`: "I have paid at least one round in full and
+    /// missed at most `maxMisses` of my past rounds". The viewer can decrypt only that bit, never
+    /// the count or any amount.
     function sharePassport(address viewer, uint32 maxMisses) external returns (ebool proof) {
         proof = _meetsPassport(msg.sender, maxMisses);
         _passportProof[msg.sender][viewer] = proof;
@@ -250,6 +311,7 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
     function _meetsPassport(address member, uint32 maxMisses) internal returns (ebool) {
         uint32 due = roundsDue[member];
         uint32 minOnTime = due > maxMisses ? due - maxMisses : 0;
+        if (minOnTime == 0) minOnTime = 1; // no history is not a good history
         return FHE.ge(_onTimeCount[member], minOnTime);
     }
 
@@ -295,7 +357,7 @@ contract QuietCircle is ZamaMultiChainConfig, ReentrancyGuard {
     function roundDeadline(uint256 circleId) public view returns (uint64) {
         Circle storage c = _circle(circleId);
         if (c.startTime == 0) return 0;
-        return c.startTime + uint64(c.roundDuration) * (uint64(c.currentRound) + 1);
+        return c.roundStart + c.roundDuration;
     }
 
     function contributionOf(uint256 circleId) external view returns (euint64) {

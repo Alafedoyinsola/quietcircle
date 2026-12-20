@@ -23,7 +23,7 @@ jobs:
         working-directory: web
     env:
       # Public contract addresses on BNB Smart Chain testnet (not secrets).
-      VITE_QUIETCIRCLE_ADDRESS: '0x0FC421Ee1a3A598983832996B12C0042ea99D77A'
+      VITE_QUIETCIRCLE_ADDRESS: '0xb146F808ADbc4E985D187DD312CD744C255621ED'
       VITE_DEMOUSD_ADDRESS: '0xBC24fb9f338001d3D53Cd64192c95185349d06e7'
       VITE_BASE: /${{ github.event.repository.name }}/
     steps:

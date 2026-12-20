@@ -98,6 +98,11 @@ export function CircleDetail({
     const results = paidInClosedRound.data?.slice(r * members.length, (r + 1) * members.length);
     return results !== undefined && results.length === members.length && results.every((x) => x.result === false);
   };
+  // The recipient of round i skipped one of rounds 0..i (public), so that pot went back to the payers.
+  const skippedBeforeTurn = (i: number) =>
+    Array.from({ length: i + 1 }, (_, r) => paidInClosedRound.data?.[r * members.length + i]?.result).some(
+      (paid) => paid === false,
+    );
 
   if (!info.data) {
     return (
@@ -111,6 +116,8 @@ export function CircleDetail({
   const isMember = members.some((m) => same(m, account));
   const isOrganizer = same(organizer, account);
   const started = startTime > 0n;
+  // The contract moves the organizer to the end of the payout order when the circle starts.
+  const payoutOrder = started || members.length === 0 ? members : [...members.slice(1), members[0]];
   const running = started && !finished;
   const secondsLeft = Number(deadline.data ?? 0n) - now;
   const iPaid = members.findIndex((m) => same(m, account));
@@ -171,7 +178,7 @@ export function CircleDetail({
 
         <h3>Members (payout order)</h3>
         <ol className="members">
-          {members.map((m, i) => (
+          {payoutOrder.map((m, i) => (
             <li key={m} className={running && i === round ? 'current' : ''}>
               <span>
                 {short(m)} {same(m, account) && <span className="pill">you</span>}
@@ -181,7 +188,9 @@ export function CircleDetail({
                 {i < round || finished
                   ? nobodyPaidIn(i)
                     ? 'no one paid · empty pot'
-                    : 'received pot'
+                    : skippedBeforeTurn(i)
+                      ? 'missed a payment · pot returned to payers'
+                      : 'had their turn'
                   : running && i === round
                     ? 'receives this round'
                     : ''}
