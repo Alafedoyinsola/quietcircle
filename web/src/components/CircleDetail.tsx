@@ -53,7 +53,6 @@ export function CircleDetail({
   const tx = useTx();
   const { writeContractAsync } = useWriteContract();
   const contribution = useReveal<bigint>();
-  const paidInFull = useReveal<boolean>();
 
   const info = useReadContract({ address: circle, abi: quietCircleAbi, functionName: 'getCircle', args: [id] });
   const deadline = useReadContract({ address: circle, abi: quietCircleAbi, functionName: 'roundDeadline', args: [id] });
@@ -70,6 +69,7 @@ export function CircleDetail({
     functionName: 'lastPaidInFull',
     args: [id, account],
   });
+  const paidInFull = useReveal<boolean>(paidHandle.data);
 
   const members = info.data?.[8] ?? [];
   const round = info.data?.[5] ?? 0;
@@ -262,7 +262,7 @@ function Applicant({ circle, id, applicant, maxMisses }: { circle: Address; id: 
     <li>
       <span>{short(applicant)}</span>
       <Secret
-        label={`Missed ≤ ${maxMisses} rounds?`}
+        label={`Paid a round in full, missed ≤ ${maxMisses}?`}
         reveal={check.reveal}
         onDecrypt={() => check.decrypt(handle.data, circle)}
         render={(v) => (v ? <strong className="ok-text">yes</strong> : <strong className="error-text">no</strong>)}

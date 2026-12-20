@@ -168,8 +168,12 @@ encrypted (possibly zero) refund transfer.
       `contribute` with `RoundOver`; anyone could close the final round, the circle finished,
       and an empty pot moved nothing
 - [x] Security review fixes redeployed to BSC testnet (10 contract tests passing)
-- [ ] The testnet results above were recorded on the first deployment; the fixed contract has
-      passed the local FHE-mock tests and is not yet re-tested on testnet with two wallets
+- [x] Fixed contract tested on BSC testnet with two wallets (Dec 20): the organizer was listed
+      last in the payout order; a wallet with no history asked to join a "≤ 0 missed" circle and
+      the organizer decrypted "no"; in a 1,000 dUSD circle the first recipient (900 dUSD) paid
+      short, only they saw "short", they received no pot (balance still 900) and the organizer's
+      1,000 was refunded (100 → 1,100); round 2 got a full hour after the late close, and the
+      organizer, who paid every round in full, received the last pot (balance 1,100)
 - [x] [Demo video](https://youtu.be/cvOEBKKe3sM) and
       [X thread](https://x.com/DeeExchang17812/status/2134633776701423860)
 

@@ -125,7 +125,7 @@ function CheckPassport({ circle, account }: { circle: Address; account: Address 
       {valid && handle.isSuccess && !shared && <p className="muted">They have not shared a proof with you yet.</p>}
       {valid && shared && (
         <Secret
-          label={`Missed at most ${limit.data ?? '…'} of their past rounds?`}
+          label={`Paid a round in full and missed at most ${limit.data ?? '…'} of their past rounds?`}
           reveal={proof.reveal}
           onDecrypt={() => proof.decrypt(handle.data, circle)}
           render={(v) => (v ? <strong className="ok-text">yes</strong> : <strong className="error-text">no</strong>)}

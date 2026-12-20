@@ -12,14 +12,13 @@ const OPERATOR_DAYS = 90;
 export function Wallet({ account, token, circle }: { account: Address; token: Address; circle: Address }) {
   const tx = useTx();
   const { writeContractAsync } = useWriteContract();
-  const balance = useReveal<bigint>();
-
   const handle = useReadContract({
     address: token,
     abi: demoUSDAbi,
     functionName: 'confidentialBalanceOf',
     args: [account],
   });
+  const balance = useReveal<bigint>(handle.data);
   const isOperator = useReadContract({
     address: token,
     abi: demoUSDAbi,
