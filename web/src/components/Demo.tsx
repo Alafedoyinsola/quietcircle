@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { Address } from 'viem';
 import { useReadContract } from 'wagmi';
 
 import { quietCircleAbi } from '../contracts/QuietCircle';
@@ -56,7 +55,8 @@ export function Demo() {
   return (
     <Card title="Try it: no wallet needed" aside={<span className="pill">{status}</span>}>
       <p className="muted small">
-        This is a simulation in your browser with made-up people, using the same rules as the contract. The app on
+        This is a simulation in your browser with made-up people, using the same rules as a circle
+        without deposits. The app on
         testnet does this with real encryption.
       </p>
 
@@ -174,8 +174,11 @@ export function Demo() {
 
 /** A circle that was really played on testnet: finished, with a short payment nobody else can see. */
 const REAL_CIRCLE = 1n;
+/** The deployment it was played on: the one before deposits were added. */
+const REAL_CONTRACT = '0xb146F808ADbc4E985D187DD312CD744C255621ED';
 
-export function RealCircle({ circle }: { circle: Address }) {
+export function RealCircle() {
+  const circle = REAL_CONTRACT;
   const info = useReadContract({
     address: circle,
     abi: quietCircleAbi,

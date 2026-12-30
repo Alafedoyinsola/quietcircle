@@ -26,7 +26,13 @@ contract PracticeMember {
         token_.setOperator(address(circle_), type(uint48).max);
     }
 
+    /// @dev Tops up from the faucet once per round the deposit covers, so the deposit is always full
+    /// when the contribution is at most the faucet cap.
     function join(uint256 circleId) external onlyHub {
+        uint64 cap = _token.FAUCET_CAP();
+        for (uint256 i = _circle.depositRounds(circleId); i > 0; i--) {
+            _token.faucet(cap);
+        }
         _circle.join(circleId);
     }
 

@@ -33,7 +33,7 @@ void describe('Website demo', async function () {
       contractAddress: circle.address,
       userAddress: amina.account.address,
     });
-    await circle.write.createCircle(['demo', enc.externalEuint64, enc.inputProof, 86_400, 2 ** 32 - 1], {
+    await circle.write.createCircle(['demo', enc.externalEuint64, enc.inputProof, 86_400, 2 ** 32 - 1, 0], {
       account: amina.account,
     });
     await circle.write.join([1n], { account: chidi.account });

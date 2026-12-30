@@ -6,9 +6,10 @@ import { practiceMembersAbi } from '../contracts/PracticeMembers';
 import { quietCircleAbi } from '../contracts/QuietCircle';
 import { PRACTICE } from '../lib/config';
 import { duration, fromUnits, short } from '../lib/format';
+import { useIsOperator } from '../lib/useIsOperator';
 import { useReveal } from '../lib/useReveal';
 import { useTx } from '../lib/useTx';
-import { NO_CHECK } from './Circles';
+import { MEMBER_GAS, NO_CHECK } from './Circles';
 import { Card, Secret, TxStatus } from './ui';
 
 /**
@@ -44,12 +45,11 @@ const MAX_MEMBERS = 12;
 /**
  * The gas an encrypted operation needs changes a little from block to block, so a node's estimate can
  * come out just short and the transaction reverts. Set generous limits instead: unused gas is not
- * charged. Measured use: contribute 0.8M, paying for 2 or 3 practice members 2.2M or 3.2M, closing a
- * round 1.5M with 3 members and 8.1M with 12.
+ * charged. Highest use in the tests, with deposits: join 1.6M, contribute 2.1M, adding 3 practice
+ * members 6.2M, paying for them 7.5M, closing a round 4.1M with 4 members and 10.7M with 12.
  */
-const CONTRIBUTE_GAS = 1_500_000n;
-const PRACTICE_PAY_GAS = 4_500_000n;
-const closeRoundGas = (members: number) => 1_500_000n + 750_000n * BigInt(members);
+const PRACTICE_GAS = 10_000_000n;
+const closeRoundGas = (members: number) => 2_500_000n + 1_000_000n * BigInt(members);
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -85,6 +85,22 @@ export function CircleDetail({
     args: [id, account],
   });
   const paidInFull = useReveal<boolean>(paidHandle.data);
+  const depositRounds =
+    useReadContract({ address: circle, abi: quietCircleAbi, functionName: 'depositRounds', args: [id] }).data ?? 0;
+  const hasDeposit = useReadContract({
+    address: circle,
+    abi: quietCircleAbi,
+    functionName: 'hasDeposit',
+    args: [id, account],
+  }).data;
+  const depositHandle = useReadContract({
+    address: circle,
+    abi: quietCircleAbi,
+    functionName: 'depositOf',
+    args: [id, account],
+  });
+  const deposit = useReveal<bigint>(depositHandle.data);
+  const needsAllowance = !useIsOperator(account, circle) && depositRounds > 0;
   const practiceMembers = useReadContract({
     address: PRACTICE,
     abi: practiceMembersAbi,
@@ -119,11 +135,12 @@ export function CircleDetail({
     const results = paidInClosedRound.data?.slice(r * members.length, (r + 1) * members.length);
     return results !== undefined && results.length === members.length && results.every((x) => x.result === false);
   };
-  // The recipient of round i skipped one of rounds 0..i (public), so that pot went back to the payers.
-  const skippedBeforeTurn = (i: number) =>
-    Array.from({ length: i + 1 }, (_, r) => paidInClosedRound.data?.[r * members.length + i]?.result).some(
+  // The recipient of round i skipped more of rounds 0..i than a deposit covers (public), so that pot went
+  // back to the payers. With fewer skips, only the recipient knows whether they got it.
+  const forfeited = (i: number) =>
+    Array.from({ length: i + 1 }, (_, r) => paidInClosedRound.data?.[r * members.length + i]?.result).filter(
       (paid) => paid === false,
-    );
+    ).length > depositRounds;
 
   if (!info.data) {
     return (
@@ -140,6 +157,7 @@ export function CircleDetail({
   // The contract moves the organizer to the end of the payout order when the circle starts.
   const payoutOrder = started || members.length === 0 ? members : [...members.slice(1), members[0]];
   const running = started && !finished;
+  const cancelled = finished && !started;
   const secondsLeft = Number(deadline.data ?? 0n) - now;
   const iPaid = members.findIndex((m) => same(m, account));
   const iContributed = iPaid >= 0 && paidThisRound.data?.[iPaid]?.result === true;
@@ -153,6 +171,7 @@ export function CircleDetail({
     practiceMembers.data !== undefined &&
     isOrganizer &&
     !started &&
+    !finished &&
     maxMisses === NO_CHECK &&
     !hasPractice &&
     members.length + PRACTICE_COUNT <= MAX_MEMBERS;
@@ -166,6 +185,7 @@ export function CircleDetail({
         abi: practiceMembersAbi,
         functionName: 'addTo',
         args: [id, PRACTICE_COUNT],
+        gas: PRACTICE_GAS,
       }),
     );
   const payPractice = () =>
@@ -175,23 +195,19 @@ export function CircleDetail({
         abi: practiceMembersAbi,
         functionName: 'payRound',
         args: [id],
-        gas: PRACTICE_PAY_GAS,
+        gas: PRACTICE_GAS,
       }),
     );
 
-  const write = (label: string, functionName: 'join' | 'requestToJoin' | 'start' | 'contribute' | 'closeRound') =>
+  const write = (label: string, functionName:
+    'join' | 'requestToJoin' | 'leave' | 'start' | 'contribute' | 'closeRound' | 'withdrawDeposit') =>
     tx.run(label, () =>
       writeContractAsync({
         address: circle,
         abi: quietCircleAbi,
         functionName,
         args: [id],
-        gas:
-          functionName === 'contribute'
-            ? CONTRIBUTE_GAS
-            : functionName === 'closeRound'
-              ? closeRoundGas(members.length)
-              : undefined,
+        gas: functionName === 'closeRound' ? closeRoundGas(members.length) : functionName === 'start' ? undefined : MEMBER_GAS,
       }),
     );
 
@@ -204,25 +220,41 @@ export function CircleDetail({
         title={name}
         aside={
           <span className="pill">
-            {finished ? 'Finished' : running ? `Round ${round + 1} of ${members.length}` : 'Open to join'}
+            {cancelled ? 'Cancelled' : finished ? 'Finished' : running ? `Round ${round + 1} of ${members.length}` : 'Open to join'}
           </span>
         }
       >
         <p className="muted small">
           Circle #{String(id)} · organizer {short(organizer)} · every {duration(roundDuration)} ·{' '}
-          {maxMisses === NO_CHECK ? 'anyone can join' : `Credit Passport required: ≤ ${maxMisses} missed rounds`}
+          {maxMisses === NO_CHECK ? 'anyone can join' : `Credit Passport required: ≤ ${maxMisses} missed rounds`} ·{' '}
+          {depositRounds === 0 ? 'no deposit' : `deposit: ${depositRounds} round${depositRounds === 1 ? '' : 's'}`}
         </p>
 
-        {isMember && (
+        {(isMember || hasDeposit) && (
           <div className="secrets">
-            <Secret
-              label="Contribution per round"
-              reveal={contribution.reveal}
-              onDecrypt={() => contribution.decrypt(contributionHandle.data, circle)}
-              render={(v) => <strong>{fromUnits(v)} dUSD</strong>}
-              hint="Visible to members only."
-            />
-            {started && (
+            {isMember && (
+              <Secret
+                label="Contribution per round"
+                reveal={contribution.reveal}
+                onDecrypt={() => contribution.decrypt(contributionHandle.data, circle)}
+                render={(v) => <strong>{fromUnits(v)} dUSD</strong>}
+                hint="Visible to members only."
+              />
+            )}
+            {hasDeposit && (
+              <Secret
+                label="Your deposit"
+                reveal={deposit.reveal}
+                onDecrypt={() => deposit.decrypt(depositHandle.data, circle)}
+                render={(v) => <strong>{fromUnits(v)} dUSD left</strong>}
+                hint={
+                  started
+                    ? 'Only you can see this. It covers rounds you skip or pay short.'
+                    : 'Only you can see this. If it shows 0, your balance was too low and you cannot win a pot: leave, top up and join again.'
+                }
+              />
+            )}
+            {started && isMember && (
               <Secret
                 label="Your last payment"
                 reveal={paidInFull.reveal}
@@ -254,8 +286,10 @@ export function CircleDetail({
               <span className="muted small">
                 {i < round || finished
                   ? nobodyPaidIn(i)
-                    ? 'no one paid · empty pot'
-                    : skippedBeforeTurn(i)
+                    ? depositRounds > 0
+                      ? 'no one paid · deposits used'
+                      : 'no one paid · empty pot'
+                    : forfeited(i)
                       ? 'missed a payment · pot returned to payers'
                       : 'had their turn'
                   : running && i === round
@@ -268,23 +302,25 @@ export function CircleDetail({
         </ol>
 
         <div className="row">
-          {!started && !isMember && maxMisses === NO_CHECK && (
-            <button onClick={() => write('Joining circle', 'join')} disabled={tx.busy}>
-              Join circle
+          {!started && !finished && !isMember && maxMisses === NO_CHECK && (
+            <button onClick={() => write('Joining circle', 'join')} disabled={tx.busy || needsAllowance}>
+              Join circle{depositRounds > 0 && ' and lock the deposit'}
             </button>
           )}
-          {!started && !isMember && maxMisses !== NO_CHECK && !alreadyRequested && (
-            <button onClick={() => write('Requesting to join', 'requestToJoin')} disabled={tx.busy}>
+          {!started && !finished && !isMember && maxMisses !== NO_CHECK && !alreadyRequested && (
+            <button onClick={() => write('Requesting to join', 'requestToJoin')} disabled={tx.busy || needsAllowance}>
               Ask to join (shares one Passport bit with the organizer)
             </button>
           )}
-          {!started && !isMember && alreadyRequested && <span className="pill">Request sent, waiting for the organizer</span>}
+          {!started && !finished && !isMember && alreadyRequested && (
+            <span className="pill">Request sent, waiting for the organizer</span>
+          )}
           {canAddPractice && (
             <button onClick={addPractice} disabled={tx.busy}>
               Add {PRACTICE_COUNT} practice members
             </button>
           )}
-          {!started && isOrganizer && (
+          {!started && !finished && isOrganizer && (
             <button onClick={() => write('Starting circle', 'start')} disabled={tx.busy || members.length < 2}>
               Start circle{members.length < 2 ? ' (needs 2+ members)' : ''}
             </button>
@@ -305,7 +341,27 @@ export function CircleDetail({
               Pay out round {round + 1}
             </button>
           )}
+          {finished && started && isMember && hasDeposit && (
+            <button onClick={() => write('Withdrawing your deposit', 'withdrawDeposit')} disabled={tx.busy}>
+              Take back your deposit
+            </button>
+          )}
+          {((!started && isMember) || (!isMember && alreadyRequested)) && (
+            <button className="link" onClick={() => write('Leaving', 'leave')} disabled={tx.busy}>
+              {isMember
+                ? isOrganizer
+                  ? 'Cancel this circle'
+                  : 'Leave this circle'
+                : 'Withdraw your request'}
+              {hasDeposit && ' and take back the deposit'}
+            </button>
+          )}
         </div>
+        {!started && !finished && !isMember && !alreadyRequested && needsAllowance && (
+          <p className="muted small">
+            Joining locks a deposit. First allow QuietCircle to collect contributions, in Your wallet.
+          </p>
+        )}
         {canAddPractice && (
           <p className="muted small">
             Trying it alone? Practice members are simulated: contracts on the testnet that join, pay in and take their turn,
@@ -315,13 +371,13 @@ export function CircleDetail({
         {running && isMember && !iContributed && (
           <p className="muted small">
             Make sure you allowed QuietCircle to collect contributions in Your wallet. If your balance is short, the
-            payment goes through as zero and only you can tell.
+            payment goes through as zero{depositRounds > 0 && ', your deposit covers it if it can,'} and only you can tell.
           </p>
         )}
         <TxStatus state={tx.state} />
       </Card>
 
-      {isOrganizer && !started && maxMisses !== NO_CHECK && (
+      {isOrganizer && !started && !finished && maxMisses !== NO_CHECK && (
         <Card title="Join requests">
           {pending.length === 0 && <p className="muted">No pending requests.</p>}
           <ul className="applicants">

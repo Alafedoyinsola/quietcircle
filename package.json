@@ -36,6 +36,7 @@
     "verify:sepolia": "hardhat verify --network sepolia",
     "deploy:bscTestnet": "hardhat ignition deploy --network bscTestnet ignition/modules/QuietCircle.ts",
     "deploy:practice:bscTestnet": "hardhat ignition deploy --network bscTestnet ignition/modules/PracticeMembers.ts",
+    "deploy:deposits:bscTestnet": "hardhat ignition deploy --network bscTestnet ignition/modules/QuietCircleV3.ts",
     "verify:bscTestnet": "hardhat verify --network bscTestnet"
   },
   "dependencies": {

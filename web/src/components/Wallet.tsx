@@ -63,7 +63,7 @@ export function Wallet({ account, token, circle }: { account: Address; token: Ad
       </div>
       <p className="muted small">
         dUSD is a test-only confidential stablecoin. Allowing QuietCircle lets it pull exactly each circle&apos;s
-        contribution when you press Contribute, for {OPERATOR_DAYS} days.
+        deposit when you join and its contribution when you press Contribute, for {OPERATOR_DAYS} days.
       </p>
       <TxStatus state={tx.state} />
     </Card>
