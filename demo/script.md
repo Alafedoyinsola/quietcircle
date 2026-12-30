@@ -1,96 +1,94 @@
 # QuietCircle demo video script
 
-Target length: under 3 minutes (about 2 minutes 40 seconds). One narrator: male, warm, clear.
-Each scene has its own audio file in [`audio/`](audio) (`01-hook.mp3` and so on), plus the full
-narration in `audio/quietcircle-narration.mp3`. Record the screen to match each scene, then lay the
-scene's audio over it. Each scene's start time and length are in [`audio/timings.txt`](audio/timings.txt).
+Target length: about 2 minutes 30 seconds (the limit is 3 minutes). One narrator: male, warm, clear.
+The narration is the quoted text (`>`), and `make_audio.py` turns it into one audio file per scene.
 
 Live app: https://alafedoyinsola.github.io/quietcircle/ ·
 Code: https://github.com/Alafedoyinsola/quietcircle
 
+## Before recording
+
+Everything can be recorded with one organizer wallet and practice members, plus a second wallet that
+only plays the lender. Use wallets with no real funds, and hide any other accounts in MetaMask.
+
+1. **Circle A, the clean record.** Get 500 test dUSD, allow QuietCircle, create "Market traders ajo"
+   (100 dUSD, 10 minutes, deposit 1 round), add practice members, and pay all three rounds. Take back the
+   deposit. The Passport now says 3 of 3.
+2. **Share the proof** with the lender wallet, "missed at most 0", and record the lender decrypting "yes".
+   Do this before Circle B, which adds a missed round.
+3. **Circle B, the missed payment.** Same settings, named "Family esusu". Decrypt your deposit: "100 dUSD
+   left". Pay round 1. In round 2 let only the practice members pay, wait for the deadline (cut the wait),
+   and pay out. Decrypt your deposit again: "0 dUSD left".
+
 ---
 
-## 1. Hook: what it is, in one breath
+## 1. Hook: a credit record nobody can read
 
-**On screen:** QuietCircle landing page. Big title text overlay:
-"Private savings circles on BNB Chain".
+**On screen:** the lender wallet, Credit Passport tab, "Check a proof someone shared with you" → Decrypt →
+"yes". Title over it: "QuietCircle: private savings circles on BNB Chain".
 
-> QuietCircle is a savings circle on BNB Chain where nobody can see who paid what.
-> Friends pool money every round, one person takes the pot, and every amount stays encrypted,
-> even while the smart contract checks it and moves it.
+> This lender just learned one thing about me: I have never missed a payment. Not how much I save,
+> not who with, not what I earn. Just, yes.
+> This is QuietCircle: private savings circles on BNB Chain, and the credit record you build in them.
 
 ## 2. The problem
 
-**On screen:** simple slide or B-roll: "Ajo · Esusu · Tanda · Chit fund · Hui", then two lines:
-"Runs on trust" and "Your record stays in the group chat".
+**On screen:** simple slide: "Ajo · Esusu · Tanda · Chit fund · Hui", then "Runs on trust" and "Your record
+stays in the group chat".
 
-> Hundreds of millions of people save this way: ajo and esusu in West Africa, tandas in Latin
-> America, chit funds in India. But these circles run on trust. Organizers can vanish with the
-> money, and years of paying on time leave no record you can take anywhere.
-> A normal blockchain fixes the trust, but then the whole world sees your income, your
-> shortfalls and your payout.
+> Hundreds of millions of people save in circles: ajo and esusu in West Africa, tandas in Latin
+> America, chit funds in India. Everyone pays in, and one person takes the pot.
+> But someone can take an early pot and vanish, and years of paying on time leave no record. Put it on
+> a normal blockchain, and the whole world sees your money.
 
-## 3. The idea
+## 3. Try it: no wallet needed
 
-**On screen:** the "What stays private" panel from the app, zoomed in.
+**On screen:** the front page demo. Click to "Round 2: everyone pays in", then switch "Who is looking?":
+Everyone (all locked) → Amina (Bola's payment still locked) → Bola ("short").
 
-> QuietCircle keeps the rules public and the numbers private. It uses Zama's fully homomorphic
-> encryption, so the contract can compare, add and transfer encrypted amounts without ever
-> decrypting them.
+> You can try it right now, without a wallet. Here, someone in round two did not have enough money.
+> Everyone sees that they pressed Contribute. Only Bola can see that Bola was short.
+> Zama's fully homomorphic encryption makes that possible: the contract checks and moves the
+> amounts without ever decrypting them.
 
-## 4. Demo: wallet and creating a circle
+## 4. A real circle
 
-**On screen:** connect MetaMask → "Get 500 test dUSD" → "✓ QuietCircle can collect your
-contributions" → fill "Start a circle" (100 dUSD, 10 minutes) → Create circle. Then show the
-contribution as "🔒 encrypted" and click Decrypt → "100 dUSD". Optional: the transaction on
-BscScan showing only a handle.
+**On screen:** the app with the wallet connected. "Start a circle": 100 dUSD, deposit "1 round" → Create →
+"Add 2 practice members" → Start circle. Show "Contribution per round 🔒 encrypted" → Decrypt →
+"100 dUSD".
 
-> Here is the live app. I connect my wallet and get test dUSD, a confidential ERC-7984
-> stablecoin. My balance is encrypted: only I can decrypt it.
-> I allow QuietCircle to collect my contributions, and start a circle at one hundred dUSD per
-> round. That amount is encrypted in my browser before it is sent. On the block explorer it is
-> just a handle. Only members can decrypt it.
+> Now the real app, on BNB testnet. I set the contribution, and it is encrypted in my browser before
+> it is sent. I ask everyone for a deposit of one round, and that amount stays encrypted too.
+> A circle needs people, so for testing I add two practice members: simulated wallets that join and
+> pay like anyone else.
 
-## 5. Demo: paying in and paying out
+## 5. When someone misses a payment
 
-**On screen:** second wallet clicks "Join circle" → organizer clicks "Start circle" → both click
-"Contribute this round" ("2/2 paid") → "Pay out round 1" → recipient decrypts balance: "600 dUSD".
+**On screen:** Circle B. "Your deposit" → Decrypt → "100 dUSD left". Round 2: "2/3 paid · deadline passed" →
+Pay out round 2 → Decrypt the deposit again → "0 dUSD left".
 
-> A second member joins, and the organizer starts the circle. Each member presses Contribute,
-> and the contract pulls exactly the encrypted amount.
-> If someone is short, the token moves an encrypted zero instead of failing, so only the payer
-> knows.
-> Once everyone has paid, or the deadline passes, anyone can pay out. The encrypted pot goes to
-> the next member in line, and only they can see it arrive: six hundred dUSD, including the two
-> hundred pot.
+> Now I miss a round. The deadline passes, and my deposit fills the gap, so the next person still
+> gets a full pot.
+> If I had paid short instead, nobody else would even know. But my record still counts it as missed,
+> and once the deposit runs out, missing again costs me my own pot.
+> Ask for a deposit on every later round, and taking the first pot and running gains nothing.
 
-## 6. Demo: the Credit Passport
+## 6. The Credit Passport
 
-**On screen:** Credit Passport tab → "Paid in full and on time: 1 of 1" → Share a Passport proof
-(viewer address, "missed at most 0", which is "never missed a round") → switch wallet → "Check a proof someone shared with you" →
-Decrypt → "yes". Then show a circle created with "Check applicants' Credit Passport" ticked.
+**On screen:** Circle A's record: "Paid in full and on time: 3" of 3 → "Share a Passport proof", missed at most
+0 → the "Check applicants' Credit Passport" box in the create form.
 
-> Every full, on-time payment adds one to an encrypted counter only you can read: your Credit
-> Passport.
-> You can prove one fact about it, like "I never missed a round", to any wallet you choose: a
-> lender, a landlord, or a new circle. They decrypt a single yes or no. Never your count, never
-> your amounts.
-> Organizers can require it too: before approving you, they see just that one yes or no.
+> Every full, on-time payment adds one to an encrypted counter that only I can read. I choose who gets
+> an answer, and they decrypt a single yes or no.
+> A new circle can ask for it before letting me in. That is how a good name travels, without your
+> history travelling with it.
 
-## 7. What stays private, what stays public
+## 7. Built with, and close
 
-**On screen:** the "What stays private" panel again, each line highlighted as it is read.
+**On screen:** the GitHub repo and its green test run, then the names: Zama FHEVM · OpenZeppelin Confidential
+Contracts (ERC-7984) · BNB Smart Chain. End card: "QuietCircle: save together, stay private." with the
+live link and repo link.
 
-> So contribution amounts are for members only. Your payout, your shortfalls and your record
-> are yours alone. Public is only what a group needs to trust the process: who is in, the payout
-> order, the deadlines, and who pressed Contribute.
-
-## 8. Built with, and close
-
-**On screen:** GitHub repo page, then the logos or names: Zama FHEVM · OpenZeppelin Confidential
-Contracts (ERC-7984) · BNB Smart Chain. End card: "QuietCircle: save together, stay private." with
-the live link and repo link.
-
-> Built with Zama's FHEVM and OpenZeppelin confidential contracts on BNB Smart Chain testnet.
-> Tested end to end with real wallets, open source, and live today, with no backend.
+> It is built with Zama's FHEVM and OpenZeppelin confidential contracts, with thirty-two passing
+> tests and no backend. It is open source, and live on BNB testnet today.
 > QuietCircle. Save together. Stay private.

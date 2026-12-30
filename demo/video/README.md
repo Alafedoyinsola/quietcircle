@@ -2,14 +2,14 @@
 
 A [Remotion](https://www.remotion.dev) project (built following the official
 [remotion-dev/skills](https://github.com/remotion-dev/skills) agent skills). It combines real
-screenshots of the live app with motion graphics, timed word by word to the narration.
+screenshots of the app with motion graphics, timed word by word to the narration.
 
-- `src/Scenes.tsx`: the 8 scenes, matching [`../script.md`](../script.md).
+- `src/Scenes.tsx`: the 7 scenes, matching [`../script.md`](../script.md).
 - `src/lib.tsx`: word-synced timing (`useAt`), browser window with camera moves, highlights,
   decryption reveals, captions.
 - `src/CircleDiagram.tsx`: the animated savings circle.
 - `src/timing.ts`: narration length and word timings per scene, generated from `../audio`.
-- `src/rects.ts` and `public/shots/`: screenshots of the live app and element positions in them.
+- `src/rects.ts` and `public/shots/`: screenshots of the app and element positions in them. They were taken on a local copy of BNB testnet with a stand-in wallet, so decrypted values are animated, and the video says so on screen.
 - `public/0*.mp3`: the narration, one file per scene.
 
 Preview and edit: `npm run dev` (Remotion Studio).

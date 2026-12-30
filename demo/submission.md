@@ -4,8 +4,14 @@
 
 - Project codebase: https://github.com/Alafedoyinsola/quietcircle
 - App website: https://alafedoyinsola.github.io/quietcircle/
-- Video pitch: https://youtu.be/cvOEBKKe3sM
-- X post: https://x.com/DeeExchang17812/status/2134633776701423860
+- Video pitch: https://youtu.be/OL9e-mgVL1s
+- X post: https://x.com/DeeExchang17812/status/2134633776701423860 (or the new thread below)
+
+Contracts on BNB Smart Chain testnet:
+
+- QuietCircle: `0x1113aDb7a04f0587CF486316D33B32794bc5D33a`
+- PracticeMembers: `0x1940334A51F3607fa448a406453c8Ca8AD37019A`
+- DemoUSD (dUSD): `0xBC24fb9f338001d3D53Cd64192c95185349d06e7`
 
 ## Project name
 
@@ -13,7 +19,7 @@ QuietCircle
 
 ## Tagline
 
-Private rotating savings circles on BNB Chain. Nobody can see who paid what.
+Private savings circles on BNB Chain, and a credit record only you can read.
 
 ## Track
 
@@ -21,70 +27,85 @@ Zama: Confidential Onchain Finance
 
 ## Description
 
-Hundreds of millions of people save in rotating savings circles: ajo and esusu in West Africa, tandas
-in Latin America, chit funds in India. Everyone pays in each round and one member takes the whole pot.
-They run on trust: organizers can vanish with the pot, and years of on-time payments leave no record
-you can take to a lender, landlord or new group.
+**Prove you always pay, without showing what you pay.**
 
-A normal blockchain fixes the trust problem but publishes everyone's income, shortfalls and payouts
-forever. QuietCircle keeps the rules public and the numbers private, using Zama FHE on BNB Chain.
+Hundreds of millions of people save in rotating circles: ajo and esusu in West Africa, tandas in Latin
+America, chit funds in India. Everyone pays in each round and one member takes the pot. They run on
+trust: someone can take an early pot and vanish, and years of paying on time leave no record to show a
+lender, a landlord or a new group. A normal blockchain fixes the trust but publishes everyone's income,
+shortfalls and payouts.
 
-- Create or join a circle. The contribution amount is encrypted in the browser before it is sent;
-  only members can decrypt it.
-- Contribute each round with an ERC-7984 confidential stablecoin (dUSD). The contract pulls exactly
-  the encrypted amount. If a balance is short, an encrypted zero moves instead and nobody else can
-  tell.
-- Once everyone has paid, or the deadline passes, anyone can pay out. The encrypted pot goes to the
-  next member in line, who alone can decrypt it. The organizer is paid last, and anyone who skipped or
-  short-paid a round gets no pot: those payments go back to the people who paid, and nobody can tell
-  a short payment caused it.
-- Credit Passport: each member's on-time record stays encrypted. A member can prove one fact, such as
-  "I missed at most 0 rounds" (a brand-new wallet can't pass), to any wallet they choose, who decrypts a single yes or no. Organizers
-  can require a passport check before approving someone, and see only one encrypted yes/no per
-  applicant.
+QuietCircle keeps the rules public and the numbers private, using Zama FHE on BNB Chain.
 
-Public: who is in, the payout order, deadlines and who pressed Contribute. Private: contribution
-amounts, the pot, payouts, shortfalls and on-time records.
+**Try it in one minute, no wallet needed:** the front page has a click-through circle. Switch who is
+looking and see that only the member who paid short can tell.
+
+- **Credit Passport.** Every full, on-time payment adds to an encrypted counter only the member can read.
+  They can prove one fact, such as "I never missed a round", to a wallet they choose, which decrypts a
+  single yes or no. Organizers can require it before approving someone. A brand-new wallet cannot pass.
+- **Encrypted deposits.** An organizer can ask everyone to lock a deposit worth 1 to 11 rounds. If a member
+  skips or pays short, the deposit fills the pot. What is left stays encrypted and comes back at the end.
+  With a deposit for every later round, taking the first pot and leaving gains nothing.
+- **Private payments.** The contribution is encrypted in the browser and paid in an ERC-7984 confidential
+  stablecoin. If a balance is short, an encrypted zero moves instead and nobody else can tell.
+- **Fair payouts.** The organizer is paid last. A member who misses more than their deposit covers, up to
+  their turn, forfeits the pot, and that round's payments go back to the people who paid.
+- **Practice members.** Simulated, clearly labelled testnet members, so one person with one wallet can play a
+  whole circle.
+
+Public: who is in, the payout order, deadlines, how many rounds a deposit covers, and who pressed
+Contribute. Private: contribution amounts, the pot, payouts, shortfalls, what is left of a deposit, and
+on-time records.
 
 ## How it uses Zama
 
-- Encrypted types (euint64, euint32, ebool) for amounts, the pot and passport counters.
-- FHE.eq / FHE.ge / FHE.select for "paid in full", short-payment handling and passport checks, all
-  computed on ciphertexts.
-- ACL (FHE.allow, allowThis, allowTransient) so each value is decryptable only by the right people.
-- OpenZeppelin Confidential Contracts ERC-7984 token with operator approval for contributions.
-- Zama relayer SDK in the browser for input encryption and user decryption, scoped to the app's two
-  contracts.
+- Encrypted types (euint64, euint32, ebool) for amounts, pots, deposits and Passport counters.
+- FHE.eq, ge, and, or and select decide on ciphertexts whether a payment was full, whether a deposit covers it
+  and whether a pot is earned. The same transfers run either way, so the outcome does not leak.
+- Access control (FHE.allow, allowThis, allowTransient) makes each value decryptable only by the right people.
+- OpenZeppelin Confidential Contracts ERC-7984 token, with operator approval for deposits and contributions.
+- Zama's SDK in the browser for input encryption and user decryption, scoped to the app's two contracts.
+- Closing a round for the maximum of 12 members stays within Zama's per-transaction computation limit, and
+  is tested.
 
 ## Tech stack
 
-Solidity, Zama FHEVM (@fhevm/solidity), OpenZeppelin Confidential Contracts (ERC-7984), Hardhat 3,
-React, Vite, TypeScript, wagmi, viem, @zama-fhe/react-sdk. Deployed on BNB Smart Chain testnet; front
-end on GitHub Pages, with no backend and no API keys.
+Solidity, Zama FHEVM (@fhevm/solidity), OpenZeppelin Confidential Contracts (ERC-7984), Hardhat 3, React,
+Vite, TypeScript, wagmi, viem, @zama-fhe/react-sdk. Deployed on BNB Smart Chain testnet; front end on GitHub
+Pages, with no backend and no API keys.
 
 ## Status
 
-Tested end to end on BNB Smart Chain testnet with two wallets: faucet, operator approval, create,
-join, start, contributions, payout and decryption, and a shared Credit Passport proof. Contract tests
-pass in CI. Not yet tested on testnet: the final round of a circle, a short or late payment, and
-organizer approval with a passport check.
+Live on BNB Smart Chain testnet. 32 contract tests pass in CI, including one that plays the front-page demo's
+story on the real contracts and checks every private value. A security review in December found four
+problems; each is fixed and has a regression test.
+
+The previous version was played on testnet with two real wallets: faucet, create, join, contributions,
+payouts, a short payment, a late round, and a Credit Passport proof.
+
+_Add only after you have done it with MetaMask:_ The current version, with deposits, was played to the end
+on testnet with a real wallet.
+
+**Known limits:** a member who never presses Contribute is visibly late; only short payments are hidden. A
+deposit protects only the rounds it covers. There is no identity check, so someone could build a record
+between their own wallets.
 
 ## X post (draft thread)
 
-1/ Meet QuietCircle: private savings circles on @BNBCHAIN, built with @zama FHE.
-Ajo, esusu, tandas, chit funds: hundreds of millions save this way. Now onchain, and nobody can see
-who paid what. 🧵
+1/ Prove you always pay, without showing what you pay.
+QuietCircle: private savings circles on @BNBCHAIN, built with @zama FHE. Try it now, no wallet needed:
+https://alafedoyinsola.github.io/quietcircle/ 🧵
 
-2/ Savings circles run on trust. Organizers can vanish with the pot, and years of paying on time
-leave no record. A public blockchain fixes trust but exposes everyone's income and shortfalls.
+2/ Ajo, esusu, tandas, chit funds: hundreds of millions of people save in circles. But someone can take an
+early pot and vanish, and years of paying on time leave no record.
 
-3/ QuietCircle: rules public, numbers private. Contributions, the pot, payouts and shortfalls are all
-encrypted. The contract computes on them without ever decrypting.
+3/ New: encrypted deposits. Miss a payment and your deposit fills the pot. Nobody else sees how much is left.
+Cover every later round, and taking the first pot and running gains nothing.
 
-4/ Credit Passport: prove "I never missed a round" to a lender, landlord or new circle. They see one
-encrypted yes or no, nothing else.
+4/ Credit Passport: prove "I never missed a round" to a lender, a landlord or a new circle. They decrypt one
+yes or no. Never your amounts, never your history.
 
-5/ Live on BNB testnet: https://alafedoyinsola.github.io/quietcircle/
-Demo: https://youtu.be/cvOEBKKe3sM
+5/ Rules public, numbers private. The contract checks and moves encrypted amounts without ever seeing them.
+Demo: https://youtu.be/OL9e-mgVL1s
 Code: https://github.com/Alafedoyinsola/quietcircle
 #BNBPrivacyHackathon
