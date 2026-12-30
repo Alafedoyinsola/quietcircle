@@ -170,14 +170,16 @@ ABIs the app uses.
 
 ## Deployed contracts (BNB Smart Chain testnet, chain 97)
 
-| Contract       | Address                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| QuietCircle    | [`0xb146F808ADbc4E985D187DD312CD744C255621ED`](https://testnet.bscscan.com/address/0xb146F808ADbc4E985D187DD312CD744C255621ED) |
-| DemoUSD (dUSD) | [`0xBC24fb9f338001d3D53Cd64192c95185349d06e7`](https://testnet.bscscan.com/address/0xBC24fb9f338001d3D53Cd64192c95185349d06e7) |
+| Contract        | Address                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| QuietCircle     | [`0x1113aDb7a04f0587CF486316D33B32794bc5D33a`](https://testnet.bscscan.com/address/0x1113aDb7a04f0587CF486316D33B32794bc5D33a) |
+| PracticeMembers | [`0x1940334A51F3607fa448a406453c8Ca8AD37019A`](https://testnet.bscscan.com/address/0x1940334A51F3607fa448a406453c8Ca8AD37019A) |
+| DemoUSD (dUSD)  | [`0xBC24fb9f338001d3D53Cd64192c95185349d06e7`](https://testnet.bscscan.com/address/0xBC24fb9f338001d3D53Cd64192c95185349d06e7) |
 
-The first QuietCircle deployment,
+Two earlier QuietCircle deployments are kept only for their testnet history. [`0xb146F808ADbc4E985D187DD312CD744C255621ED`](https://testnet.bscscan.com/address/0xb146F808ADbc4E985D187DD312CD744C255621ED)
+has no deposits; the finished circle on the front page was played on it. The first one,
 [`0x0FC421Ee1a3A598983832996B12C0042ea99D77A`](https://testnet.bscscan.com/address/0x0FC421Ee1a3A598983832996B12C0042ea99D77A),
-predates the security review below and is kept only for its testnet history.
+predates the security review below.
 
 ## Security review (December 2026)
 
@@ -220,6 +222,9 @@ payer gets an encrypted (possibly zero) refund transfer.
       short, only they saw "short", they received no pot (balance still 900) and the organizer's
       1,000 was refunded (100 → 1,100); round 2 got a full hour after the late close, and the
       organizer, who paid every round in full, received the last pot (balance 1,100)
+- [x] Deposits and practice members deployed to BSC testnet (32 contract tests passing). A full circle
+      with a skipped round covered by a deposit was played through the app on a local fork of testnet
+- [ ] Deposits played on BSC testnet itself with a real wallet
 - [x] [Demo video](https://youtu.be/cvOEBKKe3sM) and
       [X thread](https://x.com/DeeExchang17812/status/2134633776701423860)
 
