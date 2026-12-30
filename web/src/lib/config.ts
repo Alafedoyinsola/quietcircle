@@ -17,6 +17,10 @@ function envAddress(name: string, value: string | undefined): Address | undefine
 
 export const QUIETCIRCLE = envAddress('VITE_QUIETCIRCLE_ADDRESS', import.meta.env.VITE_QUIETCIRCLE_ADDRESS);
 export const DEMOUSD = envAddress('VITE_DEMOUSD_ADDRESS', import.meta.env.VITE_DEMOUSD_ADDRESS);
+/** Practice members are optional: without an address, the app does not show them. */
+export const PRACTICE = import.meta.env.VITE_PRACTICE_ADDRESS
+  ? envAddress('VITE_PRACTICE_ADDRESS', import.meta.env.VITE_PRACTICE_ADDRESS)
+  : undefined;
 export const CHAIN = bscTestnet;
 export const EXPLORER = 'https://testnet.bscscan.com';
 export const DECIMALS = 6;

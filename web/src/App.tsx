@@ -3,6 +3,7 @@ import { useAccount, useConnect, useDisconnect, useSwitchChain } from 'wagmi';
 
 import { CircleDetail } from './components/CircleDetail';
 import { CircleList, CreateCircle } from './components/Circles';
+import { Demo, RealCircle } from './components/Demo';
 import { Passport } from './components/Passport';
 import { Wallet } from './components/Wallet';
 import { CHAIN, DEMOUSD, EXPLORER, QUIETCIRCLE } from './lib/config';
@@ -47,7 +48,20 @@ export function App() {
         )}
       </header>
 
-      {!isConnected && <Intro error={error ? errorMessage(error) : undefined} />}
+      {!isConnected && (
+        <>
+          <Intro error={error ? errorMessage(error) : undefined} />
+          <div className="grid">
+            <div className="col-main">
+              <Demo />
+            </div>
+            <aside className="col-side">
+              {QUIETCIRCLE && <RealCircle circle={QUIETCIRCLE} />}
+              <Privacy />
+            </aside>
+          </div>
+        </>
+      )}
 
       {!deployed && (
         <p className="status error">
@@ -136,7 +150,10 @@ function Intro({ error }: { error?: string }) {
           payment&rdquo; to a new circle with one yes/no, nothing more.
         </li>
       </ul>
-      <p className="muted small">Connect a browser wallet (for example MetaMask) on BNB Smart Chain testnet to try it.</p>
+      <p className="muted small">
+        Play a circle below without a wallet, or connect one (for example MetaMask) on BNB Smart Chain testnet to use the
+        real app.
+      </p>
       {error && <p className="status error">{error}</p>}
     </section>
   );

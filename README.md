@@ -38,6 +38,26 @@ Zama track: Confidential Onchain Finance.
    so a brand-new wallet answers no. Members can also share that bit with anyone, e.g. a lender,
    with `sharePassport`.
 
+## Try it without a wallet
+
+The front page of the app has a click-through circle that needs no wallet: play three rounds and switch who is
+looking to see what each person can and cannot see. It is a simulation in the browser with made-up people.
+`test/DemoModel.ts` plays the same story on the real contracts and checks that every private value matches. Beside it,
+the page reads a real finished circle live from BSC testnet.
+
+## Try it alone: practice members
+
+A savings circle needs several people, which makes it hard to try. On testnet, an organizer can add
+two **practice members** to their own circle and finish every round with one wallet: press
+Contribute, let the practice members pay in, pay out, repeat.
+
+They are simulated, and the app labels them "practice". Each one is a small contract
+([`contracts/PracticeMembers.sol`](contracts/PracticeMembers.sol)) that uses QuietCircle the way a
+person's wallet does, with no special rights. They get demo tokens from the public faucet, always
+pay on time, and pay in full up to 1,000 dUSD per round. Only a circle's organizer can add them, and
+only to a circle without a Passport check. A Passport record built with them is a demo record: the
+contract cannot tell practice members from people.
+
 ## Privacy model
 
 | Data                                              | Visibility | Who can decrypt                            |
@@ -63,6 +83,8 @@ Zama track: Confidential Onchain Finance.
 ## Contracts
 
 - [`contracts/QuietCircle.sol`](contracts/QuietCircle.sol): circles, rounds, payouts, Credit Passport.
+- [`contracts/PracticeMembers.sol`](contracts/PracticeMembers.sol): **testnet-only** simulated members for
+  trying a circle alone.
 - [`contracts/DemoUSD.sol`](contracts/DemoUSD.sol): **testnet-only** confidential stablecoin
   (ERC-7984, OpenZeppelin) with a capped public faucet, so anyone can try the app.
 
