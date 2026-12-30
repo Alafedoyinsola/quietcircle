@@ -38,6 +38,13 @@ Zama track: Confidential Onchain Finance.
    so a brand-new wallet answers no. Members can also share that bit with anyone, e.g. a lender,
    with `sharePassport`.
 
+## Try it without a wallet
+
+The front page of the app has a click-through circle that needs no wallet: play three rounds and switch who is
+looking to see what each person can and cannot see. It is a simulation in the browser with made-up people.
+`test/DemoModel.ts` plays the same story on the real contracts and checks that every private value matches. Beside it,
+the page reads a real finished circle live from BSC testnet.
+
 ## Try it alone: practice members
 
 A savings circle needs several people, which makes it hard to try. On testnet, an organizer can add

@@ -425,3 +425,79 @@ select:focus {
   margin-top: 40px;
   text-align: center;
 }
+
+.demo-story {
+  min-height: 4.5em;
+  margin: 12px 0 0;
+  font-size: 17px;
+}
+
+.demo-viewers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.demo-viewers button {
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.demo-viewers button.active {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.demo-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  margin: 14px 0;
+}
+
+.demo-facts dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.demo-facts dd {
+  margin: 0;
+}
+
+.demo-facts .handle {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 14px;
+}
+
+.demo-members {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.demo-members li {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.demo-members li.current {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.demo-members .demo-facts {
+  margin: 8px 0 0;
+}
+
+.demo-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
