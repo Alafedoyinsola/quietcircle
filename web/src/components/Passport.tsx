@@ -5,6 +5,7 @@ import { useReadContract, useWriteContract } from 'wagmi';
 import { quietCircleAbi } from '../contracts/QuietCircle';
 import { useReveal } from '../lib/useReveal';
 import { useTx } from '../lib/useTx';
+import { MEMBER_GAS } from './Circles';
 import { Card, Secret, TxStatus } from './ui';
 
 export function Passport({ circle, account }: { circle: Address; account: Address }) {
@@ -64,6 +65,7 @@ function SharePassport({ circle }: { circle: Address }) {
         abi: quietCircleAbi,
         functionName: 'sharePassport',
         args: [getAddress(viewer), maxMisses],
+        gas: MEMBER_GAS, // the wallet's own estimate can come out slightly short
       }),
     );
   }
