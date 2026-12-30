@@ -32,13 +32,13 @@ void describe('PracticeMembers', async function () {
       userAddress: judge.account.address,
     });
   }
-  async function createCircle(d: Deployed, amount: bigint, maxMisses = NO_CHECK) {
+  async function createCircle(d: Deployed, amount: bigint, maxMisses = NO_CHECK, deposit = 0) {
     const enc = await fhevm.helpers.encryptUint64({
       value: amount,
       contractAddress: d.circle.address,
       userAddress: judge.account.address,
     });
-    await d.circle.write.createCircle(['solo', enc.externalEuint64, enc.inputProof, DAY, maxMisses], {
+    await d.circle.write.createCircle(['solo', enc.externalEuint64, enc.inputProof, DAY, maxMisses, deposit], {
       account: judge.account,
     });
     return await d.circle.read.circleCount();
@@ -74,6 +74,23 @@ void describe('PracticeMembers', async function () {
       assert.equal(onTime, size); // a real Credit Passport record
     });
   }
+
+  void it('practice members lock a deposit when the circle asks for one', async function () {
+    const d = await deploy();
+    const id = await createCircle(d, 100n * USD, NO_CHECK, 2);
+    await d.practice.write.addTo([id, 3], { account: judge.account });
+    await d.circle.write.start([id], { account: judge.account });
+    for (let round = 0; round < 4; round++) {
+      await d.circle.write.contribute([id], { account: judge.account });
+      const hash = await d.practice.write.payRound([id]);
+      const { gasUsed } = await publicClient.getTransactionReceipt({ hash });
+      assert.ok(gasUsed < 9_000_000n, `payRound used ${String(gasUsed)} gas`);
+      await d.circle.write.closeRound([id]);
+    }
+    assert.equal(await balanceOf(d), 800n * USD);
+    await d.circle.write.withdrawDeposit([id], { account: judge.account });
+    assert.equal(await balanceOf(d), 1_000n * USD);
+  });
 
   void it('only the organizer can add practice members, and only 1 to 3', async function () {
     const d = await deploy();

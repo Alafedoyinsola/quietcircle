@@ -5,10 +5,22 @@ import { useReadContract, useReadContracts, useWriteContract } from 'wagmi';
 
 import { quietCircleAbi } from '../contracts/QuietCircle';
 import { duration, toUnits } from '../lib/format';
+import { useIsOperator } from '../lib/useIsOperator';
 import { useTx } from '../lib/useTx';
 import { Card, TxStatus } from './ui';
 
 export const NO_CHECK = 4_294_967_295;
+/** Gas limit for one member's encrypted transaction; see the note in CircleDetail. */
+export const MEMBER_GAS = 3_500_000n;
+
+const DEPOSITS = [
+  { label: 'No deposit', rounds: 0 },
+  { label: '1 round', rounds: 1 },
+  { label: '2 rounds (covers a whole 3-member circle)', rounds: 2 },
+  { label: '3 rounds', rounds: 3 },
+  { label: '5 rounds', rounds: 5 },
+  { label: '11 rounds (covers any circle)', rounds: 11 },
+];
 
 const DURATIONS = [
   { label: '10 minutes (demo)', seconds: 600 },
@@ -87,6 +99,8 @@ export function CreateCircle({
   const [roundSeconds, setRoundSeconds] = useState(600);
   const [usePassport, setUsePassport] = useState(false);
   const [maxMisses, setMaxMisses] = useState(0);
+  const [deposit, setDeposit] = useState(1);
+  const needsAllowance = !useIsOperator(account, circle) && deposit > 0;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -100,7 +114,8 @@ export function CreateCircle({
         address: circle,
         abi: quietCircleAbi,
         functionName: 'createCircle',
-        args: [name.trim(), encryptedValues[0]!, inputProof, roundSeconds, usePassport ? maxMisses : NO_CHECK],
+        args: [name.trim(), encryptedValues[0]!, inputProof, roundSeconds, usePassport ? maxMisses : NO_CHECK, deposit],
+        gas: MEMBER_GAS,
       });
     });
     if (ok) {
@@ -137,6 +152,20 @@ export function CreateCircle({
             ))}
           </select>
         </label>
+        <label>
+          Deposit from each member
+          <select value={deposit} onChange={(e) => setDeposit(Number(e.target.value))}>
+            {DEPOSITS.map((d) => (
+              <option key={d.rounds} value={d.rounds}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+          <span className="muted small">
+            Locked when someone joins, you included. It covers payments they skip or pay short, and they take back
+            what is left at the end. How much is left stays encrypted.
+          </span>
+        </label>
         <label className="check">
           <input type="checkbox" checked={usePassport} onChange={(e) => setUsePassport(e.target.checked)} />
           Check applicants&apos; Credit Passport
@@ -148,12 +177,15 @@ export function CreateCircle({
             <span className="muted small">You will see one encrypted yes/no per applicant, never their history.</span>
           </label>
         )}
-        <button type="submit" disabled={tx.busy}>
+        <button type="submit" disabled={tx.busy || needsAllowance}>
           Create circle
         </button>
+        {needsAllowance && (
+          <p className="muted small">First allow QuietCircle to collect contributions, in Your wallet.</p>
+        )}
         <p className="muted small">
-          As organizer you receive the last pot. Anyone who skips or short-pays a round before their turn gets no pot:
-          that round&rsquo;s payments go back to the people who paid.
+          As organizer you receive the last pot. Anyone who skips or short-pays a round their deposit cannot cover, up to
+          their turn, gets no pot: that round&rsquo;s payments go back to the people who paid.
         </p>
       </form>
       <TxStatus state={tx.state} />

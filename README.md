@@ -38,6 +38,26 @@ Zama track: Confidential Onchain Finance.
    so a brand-new wallet answers no. Members can also share that bit with anyone, e.g. a lender,
    with `sharePassport`.
 
+## Deposits
+
+The oldest way to break a savings circle is to take an early pot and stop paying. An organizer can ask
+every member, themselves included, to lock a deposit worth 1 to 11 contributions when they join.
+
+- **It covers missed payments.** If a member skips a round or pays short, one contribution moves from
+  their deposit into the pot, so the recipient is not left short. For a short payment nobody else can
+  tell: the same encrypted operations run either way.
+- **It is not a free pass.** A covered round still counts as missed in the Credit Passport. Once the
+  deposit is used up, another miss forfeits the member's pot.
+- **An empty deposit cannot win.** If a member's balance was too low when they joined, an encrypted zero
+  moves and the contract never pays them a pot. Only they can see why, and they can leave and rejoin.
+- **It cannot be pulled out early.** Members can leave with their deposit until the circle starts, and
+  take back what is left when it ends. When a pot is forfeited, deposit money returns to the deposit,
+  not to a wallet, so two colluding members cannot free one.
+
+With a deposit for every round after the first (2 rounds in a 3-member circle), taking the first pot
+and leaving gains nothing: [`test/Deposits.ts`](test/Deposits.ts) checks that everyone ends exactly where
+they began. A smaller deposit asks for less money up front and covers fewer missed rounds.
+
 ## Try it without a wallet
 
 The front page of the app has a click-through circle that needs no wallet: play three rounds and switch who is
@@ -60,16 +80,18 @@ contract cannot tell practice members from people.
 
 ## Privacy model
 
-| Data                                              | Visibility | Who can decrypt                            |
-| ------------------------------------------------- | ---------- | ------------------------------------------ |
-| Contribution amount                               | Encrypted  | Circle members                             |
-| Pot and each payout                               | Encrypted  | The recipient, through their token balance |
-| Whether a payment was full or short               | Encrypted  | That member only                           |
-| On-time count (Credit Passport)                   | Encrypted  | That member only                           |
-| Passport bit "missed ≤ N rounds"                  | Encrypted  | The member and the one viewer they chose   |
-| Member addresses, payout order, round timing      | Public     | Everyone                                   |
-| Whether a member _called_ `contribute` in a round | Public     | Everyone                                   |
-| Rounds each address has been due                  | Public     | Everyone                                   |
+| Data                                                    | Visibility | Who can decrypt                            |
+| ------------------------------------------------------- | ---------- | ------------------------------------------ |
+| Contribution amount                                     | Encrypted  | Circle members                             |
+| Pot and each payout                                     | Encrypted  | The recipient, through their token balance |
+| Whether a payment was full or short                     | Encrypted  | That member only                           |
+| What is left of a deposit                               | Encrypted  | That member only                           |
+| On-time count (Credit Passport)                         | Encrypted  | That member only                           |
+| Passport bit "missed ≤ N rounds"                        | Encrypted  | The member and the one viewer they chose   |
+| Member addresses, payout order, round timing            | Public     | Everyone                                   |
+| Whether a member _called_ `contribute` in a round       | Public     | Everyone                                   |
+| Rounds a deposit covers, when it is locked or withdrawn | Public     | Everyone                                   |
+| Rounds each address has been due                        | Public     | Everyone                                   |
 
 **Known limits, stated honestly:**
 
@@ -77,8 +99,9 @@ contract cannot tell practice members from people.
 - In a tiny circle, a recipient who knows the contribution can work out how many members paid in
   full from the pot size, but not which ones.
 - Demo token amounts from the faucet are public (plaintext mint). Circle amounts never are.
-- The Passport proves history inside this contract only. Default protection (collateral) is not
-  built yet: the Passport is the deterrent.
+- The Passport proves history inside this contract only.
+- A deposit protects only the rounds it covers. A member whose turn has passed and whose deposit is
+  used up can still stop paying; the Passport records it.
 
 ## Contracts
 
@@ -103,7 +126,8 @@ npm test
 
 The tests run on Hardhat's local FHE mock and cover: a full 3-member circle, a hidden short
 payment, closing a round after the deadline, the Credit Passport (organizer sees one bit, others
-see nothing), and membership and round rules.
+see nothing), membership and round rules, deposits, and closing a full 12-member round within Zama's
+per-transaction limit.
 
 ## Deploy to BNB Smart Chain testnet
 
@@ -146,14 +170,16 @@ ABIs the app uses.
 
 ## Deployed contracts (BNB Smart Chain testnet, chain 97)
 
-| Contract       | Address                                                                                                                        |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| QuietCircle    | [`0xb146F808ADbc4E985D187DD312CD744C255621ED`](https://testnet.bscscan.com/address/0xb146F808ADbc4E985D187DD312CD744C255621ED) |
-| DemoUSD (dUSD) | [`0xBC24fb9f338001d3D53Cd64192c95185349d06e7`](https://testnet.bscscan.com/address/0xBC24fb9f338001d3D53Cd64192c95185349d06e7) |
+| Contract        | Address                                                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| QuietCircle     | [`0x1113aDb7a04f0587CF486316D33B32794bc5D33a`](https://testnet.bscscan.com/address/0x1113aDb7a04f0587CF486316D33B32794bc5D33a) |
+| PracticeMembers | [`0x1940334A51F3607fa448a406453c8Ca8AD37019A`](https://testnet.bscscan.com/address/0x1940334A51F3607fa448a406453c8Ca8AD37019A) |
+| DemoUSD (dUSD)  | [`0xBC24fb9f338001d3D53Cd64192c95185349d06e7`](https://testnet.bscscan.com/address/0xBC24fb9f338001d3D53Cd64192c95185349d06e7) |
 
-The first QuietCircle deployment,
+Two earlier QuietCircle deployments are kept only for their testnet history. [`0xb146F808ADbc4E985D187DD312CD744C255621ED`](https://testnet.bscscan.com/address/0xb146F808ADbc4E985D187DD312CD744C255621ED)
+has no deposits; the finished circle on the front page was played on it. The first one,
 [`0x0FC421Ee1a3A598983832996B12C0042ea99D77A`](https://testnet.bscscan.com/address/0x0FC421Ee1a3A598983832996B12C0042ea99D77A),
-predates the security review below and is kept only for its testnet history.
+predates the security review below.
 
 ## Security review (December 2026)
 
@@ -169,8 +195,8 @@ A review of the contracts found four problems; each is fixed and has a regressio
 
 Still open by design: someone can build a record with tiny real payments between their own
 wallets (there is no identity check), and a shared Passport proof is a snapshot with no date.
-Closing a round in a full 12-member circle costs about 8.1M gas, because every payer gets an
-encrypted (possibly zero) refund transfer.
+Closing a round in a full 12-member circle costs up to about 10.7M gas with deposits, because every
+payer gets an encrypted (possibly zero) refund transfer.
 
 ## Status
 
@@ -196,6 +222,9 @@ encrypted (possibly zero) refund transfer.
       short, only they saw "short", they received no pot (balance still 900) and the organizer's
       1,000 was refunded (100 → 1,100); round 2 got a full hour after the late close, and the
       organizer, who paid every round in full, received the last pot (balance 1,100)
+- [x] Deposits and practice members deployed to BSC testnet (32 contract tests passing). A full circle
+      with a skipped round covered by a deposit was played through the app on a local fork of testnet
+- [ ] Deposits played on BSC testnet itself with a real wallet
 - [x] [Demo video](https://youtu.be/cvOEBKKe3sM) and
       [X thread](https://x.com/DeeExchang17812/status/2134633776701423860)
 

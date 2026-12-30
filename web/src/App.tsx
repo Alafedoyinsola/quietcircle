@@ -56,7 +56,7 @@ export function App() {
               <Demo />
             </div>
             <aside className="col-side">
-              {QUIETCIRCLE && <RealCircle circle={QUIETCIRCLE} />}
+              <RealCircle />
               <Privacy />
             </aside>
           </div>
@@ -167,6 +167,7 @@ function Privacy() {
         <li>🔒 Contribution amount: members only</li>
         <li>🔒 The pot and your payout: you only</li>
         <li>🔒 Whether your payment was short: you only</li>
+        <li>🔒 What is left of your deposit: you only</li>
         <li>🔒 Your on-time count: you only</li>
         <li>👁 Public: member addresses, payout order, timing, and who pressed Contribute</li>
       </ul>

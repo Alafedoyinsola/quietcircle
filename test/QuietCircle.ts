@@ -42,7 +42,7 @@ void describe('QuietCircle', async function () {
       contractAddress: d.circle.address,
       userAddress: organizer.account.address,
     });
-    await d.circle.write.createCircle(['Lagos Market Ajo', enc.externalEuint64, enc.inputProof, DAY, maxMisses], {
+    await d.circle.write.createCircle(['Lagos Market Ajo', enc.externalEuint64, enc.inputProof, DAY, maxMisses, 0], {
       account: organizer.account,
     });
     return await d.circle.read.circleCount();

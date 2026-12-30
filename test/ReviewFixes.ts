@@ -39,7 +39,7 @@ void describe('Security review fixes', async function () {
       contractAddress: d.circle.address,
       userAddress: organizer.account.address,
     });
-    await d.circle.write.createCircle(['probe', enc.externalEuint64, enc.inputProof, duration, maxMisses], {
+    await d.circle.write.createCircle(['probe', enc.externalEuint64, enc.inputProof, duration, maxMisses, 0], {
       account: organizer.account,
     });
     return await d.circle.read.circleCount();

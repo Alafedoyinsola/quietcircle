@@ -8,8 +8,15 @@ export default defineConfig({
   plugins: [hardhatToolboxViemPlugin, fhevmPlugin, quietCircleTasks],
   solidity: {
     profiles: {
+      // Same settings as production, so the tests run the code that gets deployed.
       default: {
         version: '0.8.27',
+        settings: {
+          optimizer: {
+            enabled: true,
+            runs: 200,
+          },
+        },
       },
       production: {
         version: '0.8.27',
