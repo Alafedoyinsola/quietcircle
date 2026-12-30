@@ -3,7 +3,7 @@ import React from 'react';
 import { AbsoluteFill, interpolate, Series, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 
 import { Captions, Chapter, SceneProvider, writtenWords } from './lib';
-import { Close, CreateCircle, Hook, Idea, Passport, PayInPayOut, PrivacyModel, Problem } from './Scenes';
+import { Close, Hook, Missed, Passport, Problem, RealCircle, TryIt } from './Scenes';
 import { SCENES } from './timing';
 
 export const PAUSE_SECONDS = 0.9; // silence after each scene's narration
@@ -12,11 +12,10 @@ export const END_HOLD_SECONDS = 2.5; // the end card stays up after the last wor
 const PLAN: { component: React.FC; title: string; dark: boolean }[] = [
   { component: Hook, title: 'What it is', dark: true },
   { component: Problem, title: 'The problem', dark: true },
-  { component: Idea, title: 'The idea', dark: true },
-  { component: CreateCircle, title: 'Live demo: create', dark: false },
-  { component: PayInPayOut, title: 'Live demo: pay in, pay out', dark: false },
+  { component: TryIt, title: 'Try it: no wallet', dark: false },
+  { component: RealCircle, title: 'A real circle', dark: false },
+  { component: Missed, title: 'A missed payment', dark: false },
   { component: Passport, title: 'Credit Passport', dark: false },
-  { component: PrivacyModel, title: 'Privacy model', dark: true },
   { component: Close, title: 'Built with', dark: true },
 ];
 

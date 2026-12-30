@@ -530,7 +530,7 @@ export const Chapter: React.FC<{ index: number; title: string; dark?: boolean }>
       style={{
         position: 'absolute',
         left: 48,
-        top: 26,
+        top: 9,
         display: 'flex',
         alignItems: 'center',
         gap: 14,

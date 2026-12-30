@@ -4,7 +4,7 @@ Reads the quoted narration (lines starting with "> ") under each "## N. Title" h
 each scene with a Microsoft neural voice through edge-tts, and joins the scenes with short pauses.
 
     pip install edge-tts      # ffmpeg must be on PATH
-    python make_audio.py
+    python make_audio.py            # or: --keep, to only make the scenes that are missing
 
 Output: audio/NN-<scene>.mp3 for each scene (with word timings in NN-<scene>.words.json), audio/quietcircle-narration.mp3 for the whole video,
 and audio/timings.txt with each scene's start time and length.
@@ -13,6 +13,7 @@ and audio/timings.txt with each scene's start time and length.
 import asyncio
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import edge_tts
@@ -62,33 +63,39 @@ def duration(path):
     return float(out.stdout)
 
 
-async def main():
-    OUT.mkdir(exist_ok=True)
-    files = []
-    for name, text in scenes():
-        path = OUT / f"{name}.mp3"
-        for attempt in range(1, 5):  # the speech service can time out on a slow connection
+async def speak(name, text, limit):
+    path = OUT / f"{name}.mp3"
+    if "--keep" in sys.argv and path.exists():
+        return path
+    raw = path.with_name(f"_{name}.raw.mp3")
+    async with limit:
+        for attempt in range(1, 7):  # the speech service can time out on a slow connection
             try:
                 # Word timestamps (audio/NN-scene.words.json) let the video time animations to words.
                 await edge_tts.Communicate(
-                    spoken(text), VOICE, rate=RATE, boundary="WordBoundary", receive_timeout=60
-                ).save(str(path), str(path.with_suffix(".words.json")))
+                    spoken(text), VOICE, rate=RATE, boundary="WordBoundary", receive_timeout=25
+                ).save(str(raw), str(path.with_suffix(".words.json")))
                 break
             except Exception as error:
-                if attempt == 4:
+                if attempt == 6:
                     raise
                 print(f"{name}: attempt {attempt} failed ({type(error).__name__}), retrying")
-                await asyncio.sleep(3 * attempt)
-        # Level each scene to the standard loudness for online video, like the full narration.
-        leveled = path.with_name("_leveled.mp3")
-        subprocess.run(
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(path), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
-             "-ar", "24000", "-ac", "1", "-b:a", "128k", str(leveled)],
-            check=True,
-        )
-        leveled.replace(path)
-        print(f"{name}: done")
-        files.append(path)
+                await asyncio.sleep(2 * attempt)
+    # Level each scene to the standard loudness for online video, like the full narration.
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(raw), "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
+         "-ar", "24000", "-ac", "1", "-b:a", "128k", str(path)],
+        check=True,
+    )
+    raw.unlink()
+    print(f"{name}: done")
+    return path
+
+
+async def main():
+    OUT.mkdir(exist_ok=True)
+    limit = asyncio.Semaphore(3)
+    files = await asyncio.gather(*(speak(name, text, limit) for name, text in scenes()))
 
     # Join the scenes with a short silence between them, as one clean mp3.
     silence = OUT / "_pause.mp3"

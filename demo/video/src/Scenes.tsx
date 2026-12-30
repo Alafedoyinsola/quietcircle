@@ -19,6 +19,7 @@ import {
   NightBackground,
   P,
   Pill,
+  type Rect,
   Reveal,
   shotOn,
   Spot,
@@ -30,9 +31,6 @@ import { RECTS } from './rects';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
-// Real values read from BNB Smart Chain testnet (circle #1's contribution handle).
-const CONTRIBUTION_HANDLE = '0x3c5b511a77d9aa81d9d8b4d208fc4e331ac528db360000000000000000610500';
-
 const FRIENDS: Member[] = [
   { name: 'Ada', color: '#0f766e' },
   { name: 'Tunde', color: '#b45309' },
@@ -41,65 +39,97 @@ const FRIENDS: Member[] = [
   { name: 'Ngozi', color: '#be185d' },
 ];
 
+/** The right end of a secret row, where the app shows "encrypted  Decrypt". */
+const valueBox = (r: Rect): Rect => [r[0] + r[2] - 330, r[1] + 8, 318, 56];
+
+/** Says plainly how the app screens were made. */
+const Source: React.FC<{ children?: string }> = ({ children }) => (
+  <div style={{ position: 'absolute', right: 48, top: 16, fontFamily: FONT, fontWeight: 500, fontSize: 21, color: C.muted }}>
+    {children ?? 'Recorded on a local copy of BNB testnet. Decrypted values are animated.'}
+  </div>
+);
+
 // ---------------------------------------------------------------------------
-// 1. Hook
+// 1. Hook: the lender's view, then the title
 // ---------------------------------------------------------------------------
+const Struck: React.FC<{ at: number; children: React.ReactNode }> = ({ at, children }) => {
+  const frame = useCurrentFrame();
+  const s = interpolate(frame, [at + 6, at + 18], [0, 1], clamp);
+  return (
+    <Appear at={at} from="scale">
+      <div style={{ position: 'relative' }}>
+        <Pill size={30} color={C.muted}>
+          {children}
+        </Pill>
+        <div style={{ position: 'absolute', left: 10, right: 10, top: '50%', height: 6, borderRadius: 3, background: C.bad, scale: `${s} 1`, transformOrigin: 'left' }} />
+      </div>
+    </Appear>
+  );
+};
+
 export const Hook: React.FC = () => {
   const at = useAt();
+  const r = RECTS.lender;
+  const title = at('QuietCircle');
   return (
     <AbsoluteFill>
-      <NightBackground />
-      <div style={{ position: 'absolute', left: 130, top: 250, width: 760 }}>
-        <Appear at={at('QuietCircle')}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
-            <div style={{ width: 92, height: 92, borderRadius: 99, border: `12px solid ${C.glow}` }} />
-            <H1 size={118}>QuietCircle</H1>
-          </div>
-        </Appear>
-        <Appear at={at('savings circle')} style={{ marginTop: 40 }}>
-          <H1 size={64} color="#fff" style={{ letterSpacing: -1 }}>
-            Private savings circles
-            <br />
-            on <span style={{ color: C.gold }}>BNB Chain</span>
-          </H1>
-        </Appear>
-        <Appear at={at('nobody')} style={{ marginTop: 34 }}>
-          <P size={44}>Nobody can see who paid what.</P>
-        </Appear>
-        <div style={{ display: 'flex', gap: 18, marginTop: 44 }}>
-          <Appear at={at('encrypted')} from="scale">
-            <Pill dark>
-              <Lock size={30} color={C.glow} /> Every amount encrypted
+      <DayBackground />
+      <Between from={0} to={title - 6}>
+        <BrowserWindow src="lender.png" shots={[{ at: 0, ...WIDE }, shotOn(10, r.card, 1.5)]}>
+          <Spot rect={r.proof} at={at('one thing')} pad={4} />
+          <Reveal box={valueBox(r.proof)} at={at('yes')} value="yes" />
+        </BrowserWindow>
+        <Callout at={4} x={250} y={170} size={38}>
+          <Eye size={40} color={C.accent} /> What a lender sees
+        </Callout>
+        <div style={{ position: 'absolute', left: 0, right: 0, top: 872, display: 'flex', justifyContent: 'center', gap: 24 }}>
+          <Struck at={at('how much')}>how much I save</Struck>
+          <Struck at={at('who with')}>who with</Struck>
+          <Struck at={at('what I earn')}>what I earn</Struck>
+        </div>
+        <Source />
+      </Between>
+      <Between from={title}>
+        <NightBackground />
+        <div style={{ position: 'absolute', left: 130, top: 270, width: 860 }}>
+          <Appear at={title}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
+              <div style={{ width: 92, height: 92, borderRadius: 99, border: `12px solid ${C.glow}` }} />
+              <H1 size={118}>QuietCircle</H1>
+            </div>
+          </Appear>
+          <Appear at={at('private savings')} style={{ marginTop: 40 }}>
+            <H1 size={64} style={{ letterSpacing: -1 }}>
+              Private savings circles
+              <br />
+              on <span style={{ color: C.gold }}>BNB Chain</span>
+            </H1>
+          </Appear>
+          <Appear at={at('credit record')} style={{ marginTop: 40 }} from="scale">
+            <Pill dark size={36}>
+              <Lock size={34} color={C.glow} /> and a credit record only you can read
             </Pill>
           </Appear>
-          <Appear at={at('smart contract')} from="scale">
-            <Pill dark>Zama FHE</Pill>
-          </Appear>
         </div>
-      </div>
-      <CircleDiagram
-        cx={1390}
-        cy={500}
-        r={290}
-        members={FRIENDS}
-        dark
-        appearAt={at('savings')}
-        coinsAt={at('pool')}
-        potToAt={at('takes the pot')}
-        potTo={0}
-        encryptAt={at('encrypted')}
-      />
-      <Appear at={at('checks')} style={{ position: 'absolute', left: 1390 - 260, top: 860, width: 520, textAlign: 'center' }}>
-        <Pill dark style={{ fontSize: 28 }}>
-          Smart contract: checks <Check size={28} /> moves <Check size={28} /> never sees
-        </Pill>
-      </Appear>
+        <CircleDiagram
+          cx={1410}
+          cy={470}
+          r={280}
+          members={FRIENDS}
+          dark
+          appearAt={title}
+          coinsAt={at('savings circles')}
+          encryptAt={at('savings circles') + 20}
+          potToAt={at('credit record')}
+          potTo={0}
+        />
+      </Between>
     </AbsoluteFill>
   );
 };
 
 // ---------------------------------------------------------------------------
-// 2. Problem
+// 2. The problem
 // ---------------------------------------------------------------------------
 const Region: React.FC<{ at: number; name: string; where: string }> = ({ at, name, where }) => (
   <Appear at={at} from="scale">
@@ -152,6 +182,7 @@ export const Problem: React.FC = () => {
   const at = useAt();
   const frame = useCurrentFrame();
   const vanish = interpolate(frame, [at('vanish'), at('vanish') + 20], [1, 0], clamp);
+  const chain = at('Put it on');
   return (
     <AbsoluteFill>
       <NightBackground />
@@ -161,7 +192,7 @@ export const Problem: React.FC = () => {
             <H1 size={88}>
               <span style={{ color: C.glow }}>Hundreds of millions</span> of people
               <br />
-              already save this way
+              save in circles
             </H1>
           </Appear>
           <div style={{ display: 'flex', gap: 34, marginTop: 70 }}>
@@ -169,13 +200,13 @@ export const Problem: React.FC = () => {
             <Region at={at('tandas')} name="Tandas" where="Latin America" />
             <Region at={at('chit funds')} name="Chit funds" where="India" />
           </div>
-          <Appear at={at('save this way')} style={{ marginTop: 56 }}>
+          <Appear at={at('Everyone pays')} style={{ marginTop: 56 }}>
             <P size={40}>Everyone pays in each round. One member takes the whole pot.</P>
           </Appear>
         </div>
       </Between>
 
-      <Between from={at('But')} to={at('A normal') - 6}>
+      <Between from={at('But')} to={chain - 6}>
         <div style={{ position: 'absolute', left: 130, top: 170 }}>
           <Appear at={at('But')}>
             <H1 size={96}>
@@ -183,37 +214,38 @@ export const Problem: React.FC = () => {
             </H1>
           </Appear>
           <div style={{ display: 'flex', gap: 40, marginTop: 80 }}>
-            <Appear at={at('Organizers')} from="scale">
+            <Appear at={at('early pot')} from="scale">
               <div style={{ width: 760, padding: 44, borderRadius: 30, background: 'rgba(180,35,24,0.18)', border: '2px solid rgba(248,113,113,0.5)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 26 }}>
                   <div
                     style={{
+                      flex: 'none',
                       width: 110,
                       height: 110,
                       borderRadius: 99,
-                      background: '#b45309',
-                      opacity: 0.25 + 0.75 * vanish,
+                      background: C.gold,
+                      opacity: 0.2 + 0.8 * vanish,
                       scale: String(0.6 + 0.4 * vanish),
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       fontFamily: FONT,
                       fontWeight: 800,
-                      fontSize: 46,
-                      color: '#fff',
+                      fontSize: 34,
+                      color: '#4a3605',
                     }}
                   >
-                    O
+                    POT
                   </div>
-                  <H1 size={50}>The organizer vanishes with the pot</H1>
+                  <H1 size={50}>Someone takes an early pot and vanishes</H1>
                 </div>
               </div>
             </Appear>
             <Appear at={at('years')} from="scale">
               <div style={{ width: 760, padding: 44, borderRadius: 30, background: 'rgba(255,255,255,0.06)', border: '2px solid rgba(94,234,212,0.3)' }}>
-                <H1 size={50}>Years of on-time payments</H1>
+                <H1 size={50}>Years of paying on time</H1>
                 <P size={36} style={{ marginTop: 14 }}>
-                  …leave no record you can take to a lender, landlord or new group.
+                  …leave no record to show a lender, a landlord or a new group.
                 </P>
               </div>
             </Appear>
@@ -221,25 +253,19 @@ export const Problem: React.FC = () => {
         </div>
       </Between>
 
-      <Between from={at('A normal')}>
+      <Between from={chain}>
         <div style={{ position: 'absolute', left: 130, top: 130, width: 1660 }}>
-          <Appear at={at('A normal')}>
+          <Appear at={chain}>
             <H1 size={78}>
-              A normal blockchain fixes trust…
+              On a normal blockchain,
               <br />
-              <span style={{ color: '#fca5a5' }}>but the whole world can read it.</span>
+              <span style={{ color: '#fca5a5' }}>the whole world sees your money.</span>
             </H1>
           </Appear>
-          <Appear at={at('whole world')} style={{ marginTop: 50, display: 'flex', alignItems: 'center', gap: 16 }}>
-            <Eye size={44} color="#fca5a5" />
-            <P size={34} color="#fca5a5">
-              Public ledger: anyone, forever
-            </P>
-          </Appear>
-          <div style={{ display: 'grid', gap: 18, marginTop: 24 }}>
-            <LedgerRow at={at('whole world')} hot={at('income')} who="0x1299…C292" what="paid in · salary day" amount="100 USD" />
-            <LedgerRow at={at('whole world') + 6} hot={at('shortfalls')} who="0x548c…6F89" what="paid in · SHORT" amount="60 USD" />
-            <LedgerRow at={at('whole world') + 12} hot={at('payout')} who="0x7a3f…19B0" what="received the pot" amount="500 USD" />
+          <div style={{ display: 'grid', gap: 18, marginTop: 70 }}>
+            <LedgerRow at={at('normal')} hot={at('whole world')} who="Member 1" what="paid in" amount="100 USD" />
+            <LedgerRow at={at('normal') + 6} hot={at('whole world') + 8} who="Member 2" what="paid in · SHORT" amount="0 USD" />
+            <LedgerRow at={at('normal') + 12} hot={at('whole world') + 16} who="Member 3" what="received the pot" amount="500 USD" />
           </div>
         </div>
       </Between>
@@ -248,7 +274,7 @@ export const Problem: React.FC = () => {
 };
 
 // ---------------------------------------------------------------------------
-// 3. The idea
+// 3. The demo on the front page: no wallet needed
 // ---------------------------------------------------------------------------
 const Op: React.FC<{ at: number; left: React.ReactNode; result: React.ReactNode; title: string }> = ({ at, left, result, title }) => (
   <Appear at={at} from="up">
@@ -265,281 +291,288 @@ const Op: React.FC<{ at: number; left: React.ReactNode; result: React.ReactNode;
   </Appear>
 );
 
-export const Idea: React.FC = () => {
+export const TryIt: React.FC = () => {
   const at = useAt();
-  const stamp = useIn(at('without'), 12);
-  return (
-    <AbsoluteFill>
-      <NightBackground />
-      <div style={{ position: 'absolute', left: 130, top: 140, width: 1660 }}>
-        <div style={{ display: 'flex', gap: 40 }}>
-          <Appear at={at('rules')} from="scale">
-            <div style={{ width: 800, padding: 44, borderRadius: 30, background: 'rgba(255,255,255,0.06)', border: '2px solid rgba(255,255,255,0.2)', display: 'flex', alignItems: 'center', gap: 30 }}>
-              <Eye size={84} color="#fff" />
-              <div>
-                <H1 size={64}>Rules: public</H1>
-                <P size={32}>Who is in, the order, the deadlines</P>
-              </div>
-            </div>
-          </Appear>
-          <Appear at={at('numbers')} from="scale">
-            <div style={{ width: 800, padding: 44, borderRadius: 30, background: 'rgba(15,118,110,0.35)', border: `2px solid ${C.glow}`, display: 'flex', alignItems: 'center', gap: 30 }}>
-              <Lock size={84} color={C.glow} />
-              <div>
-                <H1 size={64}>Numbers: private</H1>
-                <P size={32}>Contributions, pot, payouts, records</P>
-              </div>
-            </div>
-          </Appear>
-        </div>
-        <Appear at={at("Zama's")} style={{ marginTop: 70 }}>
-          <H1 size={56}>
-            <span style={{ color: C.glow }}>Zama FHE</span>: the contract computes on encrypted numbers
-          </H1>
-        </Appear>
-        <div style={{ display: 'flex', gap: 30, marginTop: 44 }}>
-          <Op
-            at={at('compare')}
-            title="Compare"
-            left={
-              <>
-                <CipherChip seed="c1" dark fontSize={22} />
-                <span style={{ color: '#fff', fontFamily: FONT, fontSize: 34, fontWeight: 800 }}>=</span>
-                <CipherChip seed="c2" dark fontSize={22} />
-              </>
-            }
-            result={<CipherChip seed="c3" dark fontSize={26} />}
-          />
-          <Op
-            at={at('add')}
-            title="Add"
-            left={
-              <>
-                <CipherChip seed="a1" dark fontSize={22} />
-                <span style={{ color: '#fff', fontFamily: FONT, fontSize: 34, fontWeight: 800 }}>+</span>
-                <CipherChip seed="a2" dark fontSize={22} />
-              </>
-            }
-            result={<CipherChip seed="a3" dark fontSize={26} />}
-          />
-          <Op at={at('transfer')} title="Transfer" left={<CipherChip seed="t1" dark fontSize={26} />} result={<Pill dark size={28}>next member</Pill>} />
-        </div>
-      </div>
-      <div
-        style={{
-          position: 'absolute',
-          left: 960,
-          translate: '-50% 0px',
-          top: 850,
-          rotate: `${-8 + 4 * (1 - stamp)}deg`,
-          scale: String(1.6 - 0.6 * Math.min(stamp, 1)),
-          opacity: Math.min(stamp, 1),
-          padding: '18px 34px',
-          border: `6px solid ${C.gold}`,
-          borderRadius: 18,
-          fontFamily: FONT,
-          fontWeight: 800,
-          fontSize: 54,
-          color: C.gold,
-          letterSpacing: 3,
-          textTransform: 'uppercase',
-          background: 'rgba(10,31,29,0.85)',
-        }}
-      >
-        Never decrypted
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-// ---------------------------------------------------------------------------
-// 4. Wallet and creating a circle (live app)
-// ---------------------------------------------------------------------------
-export const CreateCircle: React.FC = () => {
-  const at = useAt();
-  const home = RECTS['02-home-connected'];
-  const create = RECTS['03-create-form'];
-  const detail = RECTS['04-demo-ajo-detail'];
-  const toCreate = at('start a circle');
-  const toDetail = at('Only members');
-  const explorer = at('On the block');
-  const browserCard = useIn(at('encrypted in my browser'));
+  const r = RECTS['demo-everyone'];
+  const bola = at('Only Bola');
+  const zama = at("Zama's");
+  const stamp = useIn(at('without ever'), 12);
+  const people = [r.chidi[0], r.chidi[1], r.chidi[2], r.amina[1] + r.amina[3] - r.chidi[1]] as const;
   return (
     <AbsoluteFill>
       <DayBackground />
-      <Between from={0} to={toCreate - 6}>
+      <Between from={0} to={bola - 8}>
         <BrowserWindow
-          src="02-home-connected.png"
+          src="demo-everyone.png"
           shots={[
             { at: 0, ...WIDE },
-            shotOn(at('test'), [1230, 242, 510, 440], 2.0),
-            shotOn(at('allow'), [1230, 480, 510, 200], 2.0),
+            shotOn(at('someone'), [180, 40, 1020, 580], 1.35),
+            shotOn(at('Everyone sees'), [180, 300, 1020, 690], 1.35),
           ]}
         >
-          <Spot rect={home.faucet as unknown as [number, number, number, number]} at={at('test')} out={at('My balance')} label="Free test dUSD" labelSide="bottom" />
-          <Spot rect={[1270, 377, 432, 52]} pad={6} at={at('My balance')} out={at('allow')} />
-          <Reveal box={[1270, 375, 432, 56]} at={at('decrypt')} value="900 dUSD" />
-          <Spot rect={home.operator as unknown as [number, number, number, number]} at={at('allow')} label="QuietCircle may collect" labelSide="bottom" />
+          <Spot rect={r.story} at={at('someone')} out={at('Everyone sees')} pad={6} />
+          <Spot rect={people} at={at('Everyone sees')} label="Everyone sees: contributed. Amounts stay locked." pad={6} />
         </BrowserWindow>
-        <Callout at={at('confidential')} out={at('allow')} x={250} y={770} size={34}>
-          <Lock size={34} /> ERC-7984 confidential stablecoin
+        <Callout at={at('right now')} out={at('someone')} x={1180} y={180} size={40}>
+          <Check size={40} /> No wallet needed
         </Callout>
-        <Callout at={at('only I can decrypt')} out={at('allow')} x={250} y={862} size={30}>
-          Only the owner can decrypt a balance
-        </Callout>
+        <Source>The front-page demo: a simulation with made-up people</Source>
       </Between>
-
-      <Between from={toCreate} to={toDetail - 6}>
-        <BrowserWindow
-          src="03-create-form.png"
-          shots={[
-            { at: toCreate, ...WIDE },
-            shotOn(at('one hundred'), [180, 560, 1020, 340], 1.6),
-          ]}
-          enterAt={toCreate}
-        >
-          <Spot rect={create.contribution as unknown as [number, number, number, number]} at={at('one hundred')} out={explorer} label="100 dUSD per round" />
+      <Between from={bola} to={zama - 6}>
+        <BrowserWindow src="demo-bola.png" shots={[shotOn(bola, [180, 300, 1020, 690], 1.35), shotOn(bola + 8, r.bola, 1.7)]}>
+          <Spot rect={r.bola} at={bola + 10} label="Looking as Bola: paid short" pad={6} />
         </BrowserWindow>
-        <Appear at={at('encrypted in my browser')} out={explorer} from="right" style={{ position: 'absolute', right: 230, top: 560 }}>
-          <div style={{ padding: 34, borderRadius: 28, background: C.night, boxShadow: '0 30px 80px rgba(0,0,0,0.35)', width: 640 }}>
-            <P size={30} color={C.glow} style={{ fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase' }}>
-              In your browser, before sending
-            </P>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 20 }}>
-              <Pill size={34} style={{ opacity: 1 - 0.6 * browserCard }}>100</Pill>
-              <span style={{ fontFamily: FONT, fontSize: 44, color: '#fff', fontWeight: 800 }}>→</span>
-              <CipherChip seed="contrib" dark fontSize={34} />
-            </div>
+        <Source>The front-page demo: a simulation with made-up people</Source>
+      </Between>
+      <Between from={zama}>
+        <NightBackground />
+        <div style={{ position: 'absolute', left: 130, top: 170, width: 1660 }}>
+          <Appear at={zama}>
+            <H1 size={72}>
+              <span style={{ color: C.glow }}>Zama FHE</span>: the contract computes
+              <br />
+              on encrypted numbers
+            </H1>
+          </Appear>
+          <div style={{ display: 'flex', gap: 30, marginTop: 70 }}>
+            <Op
+              at={at('checks')}
+              title="Check"
+              left={
+                <>
+                  <CipherChip seed="c1" dark fontSize={19} />
+                  <span style={{ color: '#fff', fontFamily: FONT, fontSize: 34, fontWeight: 800 }}>=</span>
+                  <CipherChip seed="c2" dark fontSize={19} />
+                </>
+              }
+              result={<CipherChip seed="c3" dark fontSize={26} />}
+            />
+            <Op
+              at={at('checks') + 8}
+              title="Add"
+              left={
+                <>
+                  <CipherChip seed="a1" dark fontSize={19} />
+                  <span style={{ color: '#fff', fontFamily: FONT, fontSize: 34, fontWeight: 800 }}>+</span>
+                  <CipherChip seed="a2" dark fontSize={19} />
+                </>
+              }
+              result={<CipherChip seed="a3" dark fontSize={26} />}
+            />
+            <Op
+              at={at('moves')}
+              title="Move"
+              left={<CipherChip seed="t1" dark fontSize={26} />}
+              result={
+                <Pill dark size={28}>
+                  next member
+                </Pill>
+              }
+            />
           </div>
-        </Appear>
-        <Between from={explorer} to={toDetail - 6}>
-          <AbsoluteFill style={{ background: 'rgba(6,20,18,0.72)', justifyContent: 'center', alignItems: 'center' }}>
-            <Appear at={explorer} from="scale">
-              <div style={{ width: 1400, padding: 56, borderRadius: 34, background: C.night, border: `2px solid ${C.glow}` }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-                  <Eye size={46} color={C.glow} />
-                  <P size={36} color={C.glow} style={{ fontWeight: 700 }}>
-                    What the block explorer shows for the contribution
-                  </P>
-                </div>
-                <div style={{ marginTop: 30, fontFamily: MONO, fontSize: 40, color: '#fff', wordBreak: 'break-all', lineHeight: 1.35 }}>{CONTRIBUTION_HANDLE}</div>
-                <H1 size={54} style={{ marginTop: 34 }}>
-                  Just a handle. <span style={{ color: C.gold }}>No amount.</span>
-                </H1>
-              </div>
-            </Appear>
-          </AbsoluteFill>
-        </Between>
-      </Between>
-
-      <Between from={toDetail}>
-        <BrowserWindow src="04-demo-ajo-detail.png" shots={[{ at: toDetail, ...WIDE }, shotOn(toDetail + 10, [180, 360, 1020, 300], 1.6)]} enterAt={toDetail}>
-          <Spot rect={detail.contribution as unknown as [number, number, number, number]} at={toDetail + 12} label="Members only" />
-          <Reveal box={[860, 470, 300, 56]} at={at('decrypt', 1)} value="100 dUSD" />
-        </BrowserWindow>
+        </div>
+        <div
+          style={{
+            position: 'absolute',
+            left: 960,
+            translate: '-50% 0px',
+            top: 815,
+            rotate: `${-8 + 4 * (1 - stamp)}deg`,
+            scale: String(1.6 - 0.6 * Math.min(stamp, 1)),
+            opacity: Math.min(stamp, 1),
+            padding: '18px 34px',
+            border: `6px solid ${C.gold}`,
+            borderRadius: 18,
+            fontFamily: FONT,
+            fontWeight: 800,
+            fontSize: 54,
+            color: C.gold,
+            letterSpacing: 3,
+            textTransform: 'uppercase',
+            background: 'rgba(10,31,29,0.85)',
+          }}
+        >
+          Never decrypted
+        </div>
       </Between>
     </AbsoluteFill>
   );
 };
 
 // ---------------------------------------------------------------------------
-// 5. Paying in and paying out
+// 4. A real circle, with a deposit and practice members
 // ---------------------------------------------------------------------------
-const Step: React.FC<{ at: number; n: number; children: React.ReactNode }> = ({ at, n, children }) => (
-  <Appear at={at} from="left" style={{ display: 'flex', alignItems: 'flex-start', gap: 22, marginTop: 30 }}>
+export const RealCircle: React.FC = () => {
+  const at = useAt();
+  const form = RECTS.create;
+  const ready = RECTS['circle-ready'];
+  const toReady = at('A circle needs');
+  const practice = [ready.members[0], ready.members[1], ready.members[2], Math.round((ready.members[3] * 2) / 3)] as const;
+  return (
+    <AbsoluteFill>
+      <DayBackground />
+      <Between from={0} to={toReady - 6}>
+        <BrowserWindow
+          src="create.png"
+          shots={[{ at: 0, ...WIDE }, shotOn(at('contribution'), form.contribution, 1.6), shotOn(at('I ask'), form.deposit, 1.6)]}
+        >
+          <Spot rect={form.contribution} at={at('contribution')} out={at('I ask')} label="100 dUSD per round" pad={6} />
+          <Spot rect={form.deposit} at={at('I ask')} label="New: a deposit from everyone" pad={6} />
+        </BrowserWindow>
+        <Appear at={at('encrypted in my browser')} out={at('I ask')} from="right" style={{ position: 'absolute', right: 230, top: 690 }}>
+          <div style={{ padding: 30, borderRadius: 28, background: C.night, boxShadow: '0 30px 80px rgba(0,0,0,0.35)' }}>
+            <P size={28} color={C.glow} style={{ fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase' }}>
+              In your browser, before sending
+            </P>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 18, marginTop: 16 }}>
+              <Pill size={32}>100</Pill>
+              <span style={{ fontFamily: FONT, fontSize: 44, color: '#fff', fontWeight: 800 }}>→</span>
+              <CipherChip seed="contrib" dark fontSize={32} />
+            </div>
+          </div>
+        </Appear>
+        <Callout at={at('stays encrypted')} x={1130} y={770} size={34}>
+          <Lock size={34} /> The amount stays encrypted
+        </Callout>
+        <Source />
+      </Between>
+      <Between from={toReady}>
+        <BrowserWindow
+          src="circle-ready.png"
+          shots={[{ at: toReady, ...WIDE }, shotOn(at('practice'), ready.members, 1.4)]}
+          enterAt={toReady}
+        >
+          <Spot rect={practice} at={at('practice')} label="Practice members: simulated, for testing" pad={6} />
+        </BrowserWindow>
+        <Source />
+      </Between>
+    </AbsoluteFill>
+  );
+};
+
+// ---------------------------------------------------------------------------
+// 5. Someone misses a payment
+// ---------------------------------------------------------------------------
+const Fact: React.FC<{ at: number; icon: React.ReactNode; title: string; text: string }> = ({ at, icon, title, text }) => (
+  <Appear at={at} from="left">
     <div
       style={{
-        flex: 'none',
-        width: 56,
-        height: 56,
-        borderRadius: 99,
-        background: C.accent,
-        color: '#fff',
-        fontFamily: FONT,
-        fontWeight: 800,
-        fontSize: 30,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'center',
+        gap: 32,
+        width: 1500,
+        padding: '34px 42px',
+        borderRadius: 28,
+        background: C.card,
+        border: `2px solid ${C.line}`,
+        boxShadow: '0 18px 50px rgba(20,40,36,0.12)',
       }}
     >
-      {n}
+      <div style={{ flex: 'none' }}>{icon}</div>
+      <div>
+        <H1 size={50} color={C.ink} style={{ letterSpacing: -1 }}>
+          {title}
+        </H1>
+        <P size={34} color={C.muted} style={{ marginTop: 8 }}>
+          {text}
+        </P>
+      </div>
     </div>
-    <P size={38} color={C.ink} style={{ fontWeight: 600 }}>
-      {children}
-    </P>
   </Appear>
 );
 
-export const PayInPayOut: React.FC = () => {
+const Sum: React.FC<{ at: number; label: string; value: string; color?: string }> = ({ at, label, value, color = '#fff' }) => (
+  <Appear at={at} from="left" style={{ display: 'flex', justifyContent: 'space-between', width: 1100, padding: '14px 0' }}>
+    <P size={46}>{label}</P>
+    <H1 size={54} color={color}>
+      {value}
+    </H1>
+  </Appear>
+);
+
+export const Missed: React.FC = () => {
   const at = useAt();
-  const detail = RECTS['04-demo-ajo-detail'];
-  const toDiagram = at('pulls');
+  const low = RECTS['missed-low'];
+  const covered = RECTS.covered;
+  const fills = at('my deposit');
+  const facts = at('If I had');
+  const run = at('Ask for');
   return (
     <AbsoluteFill>
       <DayBackground />
-      <Between from={0} to={toDiagram - 6}>
-        <BrowserWindow src="04-demo-ajo-detail.png" shots={[shotOn(0, [180, 700, 1020, 380], 1.45)]}>
-          <Spot rect={[212, 838, 957, 150]} at={at('second member')} out={at('Each member')} label="Members, in payout order" />
-          <Spot rect={detail.contribute as unknown as [number, number, number, number]} at={at('presses')} label="Contribute" />
+      <Between from={0} to={fills - 6}>
+        <BrowserWindow src="missed-low.png" shots={[{ at: 0, ...WIDE }, shotOn(8, [180, 20, 1020, 480], 1.45)]}>
+          <Spot rect={low.me} at={at('miss')} out={at('deadline')} label="I have not paid" labelSide="bottom" pad={4} />
+          <Spot rect={low.deadline} at={at('deadline')} label="Deadline passed" labelSide="bottom" pad={4} />
         </BrowserWindow>
-        <Callout at={at('organizer starts')} out={at('Each member')} x={1180} y={170}>
-          <Check size={34} /> Organizer starts the circle
-        </Callout>
+        <Source />
       </Between>
-
-      <Between from={toDiagram}>
-        <div style={{ position: 'absolute', left: 110, top: 150, width: 820 }}>
-          <Appear at={toDiagram}>
-            <H1 size={66} color={C.ink}>
-              Paying in, privately
-            </H1>
-          </Appear>
-          <Step at={toDiagram} n={1}>
-            The contract pulls <b>exactly</b> the encrypted amount.
-          </Step>
-          <Step at={at('If someone')} n={2}>
-            Short balance? An <b>encrypted zero</b> moves instead. Nobody else can tell.
-          </Step>
-          <Step at={at('Once everyone')} n={3}>
-            Everyone paid, or the deadline passed: <b>anyone</b> can pay out.
-          </Step>
-          <Step at={at('The encrypted pot')} n={4}>
-            The encrypted pot goes to the <b>next member in line</b>.
-          </Step>
+      <Between from={fills} to={facts - 6}>
+        <BrowserWindow src="covered.png" shots={[{ at: fills, ...WIDE }, shotOn(fills + 4, covered.deposit, 1.5)]} enterAt={fills - 10}>
+          <Spot rect={covered.deposit} at={fills + 6} label="My deposit paid for me" pad={4} />
+          <Reveal box={valueBox(covered.deposit)} at={at('fills')} value="0 dUSD left" />
+        </BrowserWindow>
+        <Callout at={at('full pot')} x={1080} y={790} size={38}>
+          <Check size={40} /> The next person gets a full pot
+        </Callout>
+        <Source />
+      </Between>
+      <Between from={facts} to={run - 6}>
+        <div style={{ position: 'absolute', left: 210, top: 150, display: 'grid', gap: 34 }}>
+          <Fact at={facts} icon={<Lock size={84} />} title="Paid short? Nobody else can tell" text="The same encrypted steps run either way." />
+          <Fact
+            at={at('my record')}
+            icon={<Lock size={84} color={C.gold} />}
+            title="Still a miss on my record"
+            text="The deposit protects the group. It does not buy a clean record."
+          />
+          <Fact
+            at={at('deposit runs out')}
+            icon={
+              <div
+                style={{
+                  width: 84,
+                  height: 84,
+                  borderRadius: 99,
+                  background: C.bad,
+                  color: '#fff',
+                  fontFamily: FONT,
+                  fontWeight: 800,
+                  fontSize: 50,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                !
+              </div>
+            }
+            title="Deposit used up? Miss again, lose your pot"
+            text="That round's payments go back to the people who paid."
+          />
         </div>
-        <CircleDiagram
-          cx={1390}
-          cy={470}
-          r={250}
-          members={FRIENDS.slice(0, 4)}
-          appearAt={toDiagram - 4}
-          coinsAt={toDiagram + 6}
-          encryptAt={at('encrypted')}
-          shortIndex={2}
-          shortAt={at('only the payer')}
-          potToAt={at('The encrypted pot')}
-          potTo={0}
-        />
-        <Appear at={at('Once everyone')} out={at('The encrypted pot')} from="scale" style={{ position: 'absolute', left: 1470, top: 780 }}>
-          <Pill size={30}>
-            <Check size={32} /> 4/4 paid · or deadline
-          </Pill>
-        </Appear>
-        <Appear at={at('six hundred')} from="scale" style={{ position: 'absolute', left: 110, top: 790 }}>
-          <div style={{ padding: '26px 34px', borderRadius: 26, background: C.card, boxShadow: '0 24px 60px rgba(20,40,36,0.25)', border: `2px solid ${C.line}` }}>
-            <P size={26} color={C.muted} style={{ fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase' }}>
-              Recipient decrypts their balance
+      </Between>
+      <Between from={run}>
+        <NightBackground />
+        <div style={{ position: 'absolute', left: 130, top: 130 }}>
+          <Appear at={run}>
+            <H1 size={76}>
+              Take the first pot and run?
+              <br />
+              <span style={{ color: C.gold }}>You gain nothing.</span>
+            </H1>
+            <P size={34} style={{ marginTop: 18 }}>
+              3 members, 100 dUSD a round, a deposit for both later rounds
             </P>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginTop: 14 }}>
-              <CipherChip seed="payout" value="600 dUSD" revealAt={at('six hundred')} fontSize={40} />
-              <P size={28} color={C.muted}>
-                500 − 100 paid in
-                <br />+ 200 pot
-              </P>
-            </div>
+          </Appear>
+          <div style={{ marginTop: 40 }}>
+            <Sum at={at('every later')} label="Deposit locked" value="−200" color="#fca5a5" />
+            <Sum at={at('every later') + 10} label="First payment" value="−100" color="#fca5a5" />
+            <Sum at={at('first pot')} label="First pot" value="+300" color={C.glow} />
+            <div style={{ height: 3, width: 1100, background: 'rgba(255,255,255,0.3)', margin: '12px 0' }} />
+            <Sum at={at('gains nothing')} label="Gain from running away" value="0" color={C.gold} />
           </div>
-        </Appear>
+        </div>
       </Between>
     </AbsoluteFill>
   );
@@ -548,169 +581,62 @@ export const PayInPayOut: React.FC = () => {
 // ---------------------------------------------------------------------------
 // 6. Credit Passport
 // ---------------------------------------------------------------------------
-const Receiver: React.FC<{ at: number; yesAt: number; label: string; y: number }> = ({ at, yesAt, label, y }) => {
-  const frame = useCurrentFrame();
-  const line = interpolate(frame, [at, at + 20], [0, 1], clamp);
-  const yes = useIn(yesAt);
-  return (
-    <>
-      <svg width={1920} height={1080} style={{ position: 'absolute', inset: 0 }}>
-        <line x1={1250} y1={505} x2={1250 + (1390 - 1250) * line} y2={505 + (y + 32 - 505) * line} stroke={C.accent} strokeWidth={5} strokeDasharray="14 10" />
-      </svg>
-      <Appear at={at} from="right" style={{ position: 'absolute', left: 1400, top: y }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-          <Pill size={36}>{label}</Pill>
-          <div style={{ opacity: yes, scale: String(0.6 + 0.4 * yes) }}>
-            <Pill size={36} color={C.ok} style={{ background: '#e8f5ec', borderColor: C.ok }}>
-              <Check size={34} /> yes
-            </Pill>
-          </div>
-        </div>
-      </Appear>
-    </>
-  );
-};
-
-const Struck: React.FC<{ at: number; children: React.ReactNode }> = ({ at, children }) => {
-  const frame = useCurrentFrame();
-  const s = interpolate(frame, [at + 6, at + 18], [0, 1], clamp);
-  return (
-    <Appear at={at} from="scale">
-      <div style={{ position: 'relative' }}>
-        <Pill size={30} color={C.muted}>
-          {children}
-        </Pill>
-        <div style={{ position: 'absolute', left: 10, right: 10, top: '50%', height: 6, borderRadius: 3, background: C.bad, scale: `${s} 1`, transformOrigin: 'left' }} />
-      </div>
-    </Appear>
-  );
-};
-
 export const Passport: React.FC = () => {
   const at = useAt();
-  const passport = RECTS['06-passport'];
-  const toDiagram = at('You can prove');
-  const toRequire = at('Organizers');
-  const toProof = at('before approving');
+  const p = RECTS.passport;
+  const share = at('I choose');
+  const require = at('A new circle');
+  const close = at('That is');
   return (
     <AbsoluteFill>
       <DayBackground />
-      <Between from={0} to={toDiagram - 6}>
-        <BrowserWindow src="06-passport.png" shots={[{ at: 0, ...WIDE }, shotOn(8, passport.passportCard as unknown as [number, number, number, number], 1.55)]}>
-          <Spot rect={passport.onTime as unknown as [number, number, number, number]} at={at('on-time')} label="+1 for every full, on-time payment" />
-          <Reveal box={[860, 535, 300, 56]} at={at('only you can read')} value="1 of 1" />
+      <Between from={0} to={share - 6}>
+        <BrowserWindow src="passport.png" shots={[{ at: 0, ...WIDE }, shotOn(8, p.card, 1.45)]}>
+          <Spot rect={p.onTime} at={at('adds one')} label="+1 for every full, on-time payment" labelSide="bottom" pad={4} />
+          <Reveal box={valueBox(p.onTime)} at={at('only I can read')} value="3 of 3" />
         </BrowserWindow>
-        <Callout at={at('Credit Passport')} x={1240} y={170} size={40}>
-          <Lock size={40} /> Your Credit Passport
+        <Source />
+      </Between>
+      <Between from={share} to={require - 6}>
+        <BrowserWindow src="share.png" shots={[{ at: share, ...WIDE }, shotOn(share + 6, RECTS.share.card, 1.45)]} enterAt={share - 10}>
+          <Spot rect={RECTS.share.card} at={share + 8} pad={2} />
+        </BrowserWindow>
+        <Callout at={at('single yes')} x={1090} y={780} size={42}>
+          <Lock size={42} /> One answer: yes or no
         </Callout>
+        <Source />
       </Between>
-
-      <Between from={toDiagram} to={toRequire - 6}>
-        <Appear at={toDiagram} style={{ position: 'absolute', left: 120, top: 120 }}>
-          <H1 size={64} color={C.ink}>
-            Prove one fact. Reveal nothing else.
-          </H1>
-        </Appear>
-        <Appear at={toDiagram} from="left" style={{ position: 'absolute', left: 120, top: 330 }}>
-          <div style={{ width: 560, padding: 40, borderRadius: 30, background: C.night, boxShadow: '0 30px 80px rgba(0,0,0,0.3)' }}>
-            <P size={30} color={C.glow} style={{ fontWeight: 700, letterSpacing: 2, textTransform: 'uppercase' }}>
-              Credit Passport
-            </P>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 20 }}>
-              <P size={34} color="#fff">
-                On-time rounds
-              </P>
-              <CipherChip seed="ontime" dark fontSize={28} />
-            </div>
-          </div>
-        </Appear>
-        <Appear at={at('never missed')} from="scale" style={{ position: 'absolute', left: 720, top: 470 }}>
-          <Pill size={34} style={{ background: C.accentSoft, borderColor: C.accent }}>
-            “I never missed a round”
-          </Pill>
-        </Appear>
-        <Receiver at={at('lender')} yesAt={at('single yes')} label="Lender" y={300} />
-        <Receiver at={at('landlord')} yesAt={at('single yes') + 4} label="Landlord" y={470} />
-        <Receiver at={at('new circle')} yesAt={at('single yes') + 8} label="New circle" y={640} />
-        <div style={{ position: 'absolute', left: 120, top: 640, display: 'flex', gap: 20 }}>
-          <Struck at={at('Never your count')}>your count</Struck>
-          <Struck at={at('never your amounts')}>your amounts</Struck>
-        </div>
-      </Between>
-
-      <Between from={toRequire} to={toProof - 6}>
+      <Between from={require} to={close - 6}>
         <BrowserWindow
-          src="03b-create-passport.png"
-          shots={[{ at: toRequire, ...WIDE }, shotOn(toRequire + 6, [180, 600, 1020, 300], 1.6)]}
-          enterAt={toRequire}
+          src="create-passport.png"
+          shots={[{ at: require, ...WIDE }, shotOn(require + 6, RECTS['create-passport'].check, 1.5)]}
+          enterAt={require - 10}
         >
-          <Spot rect={RECTS['03b-create-passport'].passportCheck as unknown as [number, number, number, number]} at={toRequire + 10} label="Circles can require it" />
+          <Spot rect={RECTS['create-passport'].check} at={require + 8} label="A circle can require it" pad={6} />
         </BrowserWindow>
+        <Source />
       </Between>
-
-      <Between from={toProof}>
-        <BrowserWindow src="06b-passport-check.png" shots={[shotOn(toProof, [180, 700, 1020, 260], 1.6)]} enterAt={toProof}>
-          <Reveal box={[860, 790, 300, 56]} at={at('yes', 1)} value="yes" />
-        </BrowserWindow>
-        <Callout at={toProof + 8} x={1100} y={170} size={34}>
-          <Lock size={34} /> One encrypted bit: yes or no
-        </Callout>
-      </Between>
-    </AbsoluteFill>
-  );
-};
-
-// ---------------------------------------------------------------------------
-// 7. What stays private, what stays public
-// ---------------------------------------------------------------------------
-const Item: React.FC<{ at: number; icon: React.ReactNode; title: string; who: string }> = ({ at, icon, title, who }) => (
-  <Appear at={at} from="left" style={{ display: 'flex', alignItems: 'center', gap: 22, marginTop: 26 }}>
-    {icon}
-    <P size={42} color="#fff" style={{ fontWeight: 700 }}>
-      {title}
-    </P>
-    <P size={32} color="rgba(255,255,255,0.6)">
-      {who}
-    </P>
-  </Appear>
-);
-
-export const PrivacyModel: React.FC = () => {
-  const at = useAt();
-  return (
-    <AbsoluteFill>
-      <NightBackground />
-      <div style={{ position: 'absolute', left: 130, top: 150, display: 'flex', gap: 60 }}>
-        <div style={{ width: 900, padding: 50, borderRadius: 34, background: 'rgba(15,118,110,0.25)', border: `2px solid ${C.glow}` }}>
-          <Appear at={0}>
-            <H1 size={60} color={C.glow}>
-              Private
+      <Between from={close}>
+        <NightBackground />
+        <div style={{ position: 'absolute', left: 130, top: 320, width: 1600 }}>
+          <Appear at={close}>
+            <H1 size={104}>
+              Your good name <span style={{ color: C.glow }}>travels</span>.
             </H1>
           </Appear>
-          <Item at={at('contribution')} icon={<Lock size={44} color={C.glow} />} title="Contribution amount" who="members only" />
-          <Item at={at('payout')} icon={<Lock size={44} color={C.glow} />} title="Your payout" who="you only" />
-          <Item at={at('shortfalls')} icon={<Lock size={44} color={C.glow} />} title="Your shortfalls" who="you only" />
-          <Item at={at('record')} icon={<Lock size={44} color={C.glow} />} title="Your on-time record" who="you only" />
-        </div>
-        <div style={{ width: 700, padding: 50, borderRadius: 34, background: 'rgba(255,255,255,0.05)', border: '2px solid rgba(255,255,255,0.2)' }}>
-          <Appear at={at('Public')}>
-            <H1 size={60}>Public</H1>
-            <P size={28} style={{ marginTop: 6 }}>
-              only what trust needs
-            </P>
+          <Appear at={at('without your history')} style={{ marginTop: 30 }}>
+            <H1 size={104}>
+              Your history <span style={{ color: C.gold }}>does not</span>.
+            </H1>
           </Appear>
-          <Item at={at('who is in')} icon={<Eye size={44} color="#fff" />} title="Who is in" who="" />
-          <Item at={at('payout order')} icon={<Eye size={44} color="#fff" />} title="Payout order" who="" />
-          <Item at={at('deadlines')} icon={<Eye size={44} color="#fff" />} title="Deadlines" who="" />
-          <Item at={at('who pressed')} icon={<Eye size={44} color="#fff" />} title="Who pressed Contribute" who="" />
         </div>
-      </div>
+      </Between>
     </AbsoluteFill>
   );
 };
 
 // ---------------------------------------------------------------------------
-// 8. Built with, and close
+// 7. Built with, and close
 // ---------------------------------------------------------------------------
 export const Close: React.FC = () => {
   const at = useAt();
@@ -720,30 +646,33 @@ export const Close: React.FC = () => {
     <AbsoluteFill>
       <NightBackground />
       <Between from={0} to={end - 6}>
-        <div style={{ position: 'absolute', left: 130, top: 140, width: 820 }}>
+        <div style={{ position: 'absolute', left: 130, top: 140, width: 900 }}>
           <Appear at={0}>
             <H1 size={64}>Built with</H1>
           </Appear>
           <div style={{ display: 'grid', gap: 20, marginTop: 34, justifyItems: 'start' }}>
             <Appear at={at("Zama's")} from="left">
-              <Pill dark size={38}>
+              <Pill dark size={36}>
                 <Lock size={36} color={C.glow} /> Zama FHEVM
               </Pill>
             </Appear>
             <Appear at={at('OpenZeppelin')} from="left">
-              <Pill dark size={38}>OpenZeppelin Confidential Contracts · ERC-7984</Pill>
+              <Pill dark size={36}>
+                OpenZeppelin Confidential Contracts · ERC-7984
+              </Pill>
             </Appear>
-            <Appear at={at('BNB')} from="left">
-              <Pill dark size={38} color={C.gold}>
+            <Appear at={at('OpenZeppelin') + 12} from="left">
+              <Pill dark size={36} color={C.gold}>
                 BNB Smart Chain testnet
               </Pill>
             </Appear>
           </div>
           <div style={{ display: 'grid', gap: 18, marginTop: 60 }}>
             {[
-              ['Tested', 'Tested end to end with real wallets'],
+              ['thirty-two', '32 contract tests passing'],
+              ['no backend', 'No backend, no API keys'],
               ['open source', 'Open source on GitHub'],
-              ['live today', 'Live today · no backend, no API keys'],
+              ['live on', 'Live on BNB testnet today'],
             ].map(([w, text]) => (
               <Appear key={w} at={at(w)} from="left" style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
                 <Check size={44} />
@@ -754,9 +683,9 @@ export const Close: React.FC = () => {
             ))}
           </div>
         </div>
-        <Appear at={at('open source')} from="right" style={{ position: 'absolute', left: 1110, top: 330 }}>
-          <div style={{ width: 720, borderRadius: 18, overflow: 'hidden', boxShadow: '0 40px 90px rgba(0,0,0,0.45)', rotate: '-2deg', border: '2px solid rgba(255,255,255,0.2)' }}>
-            <Img src={staticFile('shots/08-github.png')} style={{ width: 720, display: 'block' }} />
+        <Appear at={at('thirty-two')} from="right" style={{ position: 'absolute', left: 1090, top: 330 }}>
+          <div style={{ width: 740, borderRadius: 18, overflow: 'hidden', boxShadow: '0 40px 90px rgba(0,0,0,0.45)', rotate: '-2deg', border: '2px solid rgba(255,255,255,0.2)' }}>
+            <Img src={staticFile('shots/github.png')} style={{ width: 740, display: 'block' }} />
           </div>
         </Appear>
       </Between>

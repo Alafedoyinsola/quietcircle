@@ -225,7 +225,7 @@ payer gets an encrypted (possibly zero) refund transfer.
 - [x] Deposits and practice members deployed to BSC testnet (32 contract tests passing). A full circle
       with a skipped round covered by a deposit was played through the app on a local fork of testnet
 - [ ] Deposits played on BSC testnet itself with a real wallet
-- [x] [Demo video](https://youtu.be/cvOEBKKe3sM) and
+- [x] [Demo video](https://youtu.be/OL9e-mgVL1s) and
       [X thread](https://x.com/DeeExchang17812/status/2134633776701423860)
 
 ## License
