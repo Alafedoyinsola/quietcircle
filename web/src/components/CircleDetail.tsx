@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Address } from 'viem';
 import { useBlock, useReadContract, useReadContracts, useWriteContract } from 'wagmi';
 
+import { practiceMembersAbi } from '../contracts/PracticeMembers';
 import { quietCircleAbi } from '../contracts/QuietCircle';
+import { PRACTICE } from '../lib/config';
 import { duration, fromUnits, short } from '../lib/format';
 import { useReveal } from '../lib/useReveal';
 import { useTx } from '../lib/useTx';
@@ -35,6 +37,19 @@ function countdown(seconds: number) {
   const s = seconds % 60;
   return d > 0 ? `${d}d ${h}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m ${s}s left`;
 }
+
+/** Two practice members make a three-round circle: enough to see every step without a long wait. */
+const PRACTICE_COUNT = 2;
+const MAX_MEMBERS = 12;
+/**
+ * The gas an encrypted operation needs changes a little from block to block, so a node's estimate can
+ * come out just short and the transaction reverts. Set generous limits instead: unused gas is not
+ * charged. Measured use: contribute 0.8M, paying for 2 or 3 practice members 2.2M or 3.2M, closing a
+ * round 1.5M with 3 members and 8.1M with 12.
+ */
+const CONTRIBUTE_GAS = 1_500_000n;
+const PRACTICE_PAY_GAS = 4_500_000n;
+const closeRoundGas = (members: number) => 1_500_000n + 750_000n * BigInt(members);
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
@@ -70,6 +85,12 @@ export function CircleDetail({
     args: [id, account],
   });
   const paidInFull = useReveal<boolean>(paidHandle.data);
+  const practiceMembers = useReadContract({
+    address: PRACTICE,
+    abi: practiceMembersAbi,
+    functionName: 'members',
+    query: { enabled: PRACTICE !== undefined, staleTime: Infinity },
+  });
 
   const members = info.data?.[8] ?? [];
   const round = info.data?.[5] ?? 0;
@@ -126,8 +147,53 @@ export function CircleDetail({
   const pending = (applicants.data ?? []).filter((a) => !members.some((m) => same(m, a)));
   const alreadyRequested = (applicants.data ?? []).some((a) => same(a, account));
 
+  const isPractice = (m: Address) => (practiceMembers.data ?? []).some((p) => same(p, m));
+  const hasPractice = members.some(isPractice);
+  const canAddPractice =
+    practiceMembers.data !== undefined &&
+    isOrganizer &&
+    !started &&
+    maxMisses === NO_CHECK &&
+    !hasPractice &&
+    members.length + PRACTICE_COUNT <= MAX_MEMBERS;
+  const practiceOwes =
+    running && isMember && members.some((m, i) => isPractice(m) && paidThisRound.data?.[i]?.result === false);
+
+  const addPractice = () =>
+    tx.run('Adding practice members', () =>
+      writeContractAsync({
+        address: PRACTICE!,
+        abi: practiceMembersAbi,
+        functionName: 'addTo',
+        args: [id, PRACTICE_COUNT],
+      }),
+    );
+  const payPractice = () =>
+    tx.run('Practice members paying in', () =>
+      writeContractAsync({
+        address: PRACTICE!,
+        abi: practiceMembersAbi,
+        functionName: 'payRound',
+        args: [id],
+        gas: PRACTICE_PAY_GAS,
+      }),
+    );
+
   const write = (label: string, functionName: 'join' | 'requestToJoin' | 'start' | 'contribute' | 'closeRound') =>
-    tx.run(label, () => writeContractAsync({ address: circle, abi: quietCircleAbi, functionName, args: [id] }));
+    tx.run(label, () =>
+      writeContractAsync({
+        address: circle,
+        abi: quietCircleAbi,
+        functionName,
+        args: [id],
+        gas:
+          functionName === 'contribute'
+            ? CONTRIBUTE_GAS
+            : functionName === 'closeRound'
+              ? closeRoundGas(members.length)
+              : undefined,
+      }),
+    );
 
   return (
     <>
@@ -183,6 +249,7 @@ export function CircleDetail({
               <span>
                 {short(m)} {same(m, account) && <span className="pill">you</span>}
                 {same(m, organizer) && <span className="pill">organizer</span>}
+                {isPractice(m) && <span className="pill">practice</span>}
               </span>
               <span className="muted small">
                 {i < round || finished
@@ -212,6 +279,11 @@ export function CircleDetail({
             </button>
           )}
           {!started && !isMember && alreadyRequested && <span className="pill">Request sent, waiting for the organizer</span>}
+          {canAddPractice && (
+            <button onClick={addPractice} disabled={tx.busy}>
+              Add {PRACTICE_COUNT} practice members
+            </button>
+          )}
           {!started && isOrganizer && (
             <button onClick={() => write('Starting circle', 'start')} disabled={tx.busy || members.length < 2}>
               Start circle{members.length < 2 ? ' (needs 2+ members)' : ''}
@@ -223,12 +295,23 @@ export function CircleDetail({
             </button>
           )}
           {running && isMember && iContributed && <span className="pill ok">✓ You contributed this round</span>}
+          {practiceOwes && (
+            <button onClick={payPractice} disabled={tx.busy || secondsLeft <= 0}>
+              Practice members pay in
+            </button>
+          )}
           {canClose && (
             <button onClick={() => write('Paying out the pot', 'closeRound')} disabled={tx.busy}>
               Pay out round {round + 1}
             </button>
           )}
         </div>
+        {canAddPractice && (
+          <p className="muted small">
+            Trying it alone? Practice members are simulated: contracts on the testnet that join, pay in and take their turn,
+            so you can finish a whole circle with one wallet. They pay in full up to 1,000 dUSD per round.
+          </p>
+        )}
         {running && isMember && !iContributed && (
           <p className="muted small">
             Make sure you allowed QuietCircle to collect contributions in Your wallet. If your balance is short, the
