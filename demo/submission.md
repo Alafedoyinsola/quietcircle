@@ -5,7 +5,7 @@
 - Project codebase: https://github.com/Alafedoyinsola/quietcircle
 - App website: https://alafedoyinsola.github.io/quietcircle/
 - Video pitch: https://youtu.be/OL9e-mgVL1s
-- X post: https://x.com/DeeExchang17812/status/2134633776701423860 (or the new thread below)
+- X post: https://x.com/DeeExchang17812/status/2138389939288957208
 
 Contracts on BNB Smart Chain testnet:
 
@@ -90,7 +90,7 @@ on testnet with a real wallet.
 deposit protects only the rounds it covers. There is no identity check, so someone could build a record
 between their own wallets.
 
-## X post (draft thread)
+## X post (posted 30 Dec 2026)
 
 1/ Prove you always pay, without showing what you pay.
 QuietCircle: private savings circles on @BNBCHAIN, built with @zama FHE. Try it now, no wallet needed:
