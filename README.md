@@ -1,3 +1,5 @@
+<img src="demo/images/logo.png" alt="QuietCircle logo" width="96" />
+
 # QuietCircle
 
 **Private rotating savings circles with a portable, encrypted credit record, on BNB Chain with Zama FHE.**
