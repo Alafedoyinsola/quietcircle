@@ -43,11 +43,12 @@ export function Secret<T extends bigint | boolean>({
       <span className="secret-value">
         {reveal.status === 'shown' && render(reveal.value)}
         {reveal.status === 'hidden' && <span className="lock">🔒 encrypted</span>}
+        {reveal.status === 'signing' && <span className="muted">confirm in your wallet…</span>}
         {reveal.status === 'decrypting' && <span className="muted">decrypting…</span>}
         {reveal.status === 'empty' && <span className="muted">nothing yet</span>}
         {reveal.status === 'error' && <span className="error-text">{reveal.message}</span>}
       </span>
-      {reveal.status !== 'shown' && reveal.status !== 'decrypting' && (
+      {!['shown', 'signing', 'decrypting'].includes(reveal.status) && (
         <button className="link" onClick={onDecrypt}>
           Decrypt
         </button>

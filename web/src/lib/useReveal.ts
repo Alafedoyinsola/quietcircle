@@ -15,6 +15,7 @@ const ZERO_HANDLE = /^0x0{64}$/;
 
 export type Reveal<T> =
   | { status: 'hidden' }
+  | { status: 'signing' }
   | { status: 'decrypting' }
   | { status: 'shown'; value: T }
   | { status: 'empty' }
@@ -50,10 +51,11 @@ export function useReveal<T extends bigint | boolean>(current?: Hex) {
       setReveal({ status: 'error', message: 'Not a QuietCircle contract' });
       return;
     }
-    setReveal({ status: 'decrypting' });
+    setReveal({ status: 'signing' });
     try {
       // Idempotent: prompts only if no stored permit covers exactly these contracts.
       await sdk.permits.grantPermit(PERMIT_CONTRACTS);
+      setReveal({ status: 'decrypting' });
       // A value computed moments ago (a fresh Passport proof, a new pot) can take a short while to
       // reach Zama's decryption network, so the first attempts may fail: retry a few times.
       let result: Awaited<ReturnType<typeof sdk.decryption.decryptValues>> | undefined;
