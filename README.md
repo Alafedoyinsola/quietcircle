@@ -224,7 +224,10 @@ payer gets an encrypted (possibly zero) refund transfer.
       organizer, who paid every round in full, received the last pot (balance 1,100)
 - [x] Deposits and practice members deployed to BSC testnet (32 contract tests passing). A full circle
       with a skipped round covered by a deposit was played through the app on a local fork of testnet
-- [ ] Deposits played on BSC testnet itself with a real wallet
+- [x] Current version, with deposits, played to the end on BSC testnet through the live site with
+      MetaMask (Dec 31): three rounds with two practice members, deposit taken back, balance 1,600 dUSD
+      before and after; the Passport read 3 of 3, and a second account decrypted only "yes" from the
+      shared proof. Every payment was made; a skipped one has not been tried with MetaMask
 - [x] [Demo video](https://youtu.be/OL9e-mgVL1s) and
       [X thread](https://x.com/DeeExchang17812/status/2138389939288957208)
 

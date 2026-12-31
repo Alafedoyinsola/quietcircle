@@ -83,8 +83,9 @@ problems; each is fixed and has a regression test.
 The previous version was played on testnet with two real wallets: faucet, create, join, contributions,
 payouts, a short payment, a late round, and a Credit Passport proof.
 
-_Add only after you have done it with MetaMask:_ The current version, with deposits, was played to the end
-on testnet with a real wallet.
+The current version, with deposits, was played to the end on testnet with a real wallet (MetaMask, on the
+live site): three rounds, the deposit taken back, and a Credit Passport proof that a second account
+decrypted as "yes".
 
 **Known limits:** a member who never presses Contribute is visibly late; only short payments are hidden. A
 deposit protects only the rounds it covers. There is no identity check, so someone could build a record
